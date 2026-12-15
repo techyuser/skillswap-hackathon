@@ -76,6 +76,7 @@ function App() {
               setActiveTab={setActiveTab}
               onSelectOffer={(offer) => setSelectedOffer(offer)}
               showToast={showToast}
+              onOpenDemo={() => setDemoOpen(true)}
             />
           )}
 

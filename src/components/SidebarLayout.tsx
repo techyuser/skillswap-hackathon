@@ -221,10 +221,10 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
                 type="button"
                 onClick={onOpenDemo}
                 title="Problem-statement demo — test everything at a glance"
-                className="press hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[0.82rem] font-extrabold shadow-lg shadow-amber-600/30 hover:shadow-amber-600/50"
+                className="press inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[0.82rem] font-extrabold shadow-lg shadow-amber-600/30 hover:shadow-amber-600/50 animate-pulse hover:animate-none"
               >
                 <Play className="w-3.5 h-3.5 fill-white" />
-                Demo Guide
+                <span>Demo Guide</span>
               </button>
             )}
             <button

@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Member, SkillOffer, Booking, CreditTransaction, ActiveTab } from '../types';
-import { Star, ArrowRight } from 'lucide-react';
+import { Star, ArrowRight, Play, Sparkles, ClipboardList, Wallet, CalendarCheck, ShieldCheck, X, CheckCircle2, Clock, User } from 'lucide-react';
 import { avatarGradientFor, getInitials, rollStorage } from './SidebarLayout';
 import { SkillSwap3DScene } from './SkillSwap3DScene';
 import { useGlassTilt } from '../hooks/useGlassTilt';
+import { store } from '../services/store';
 
 interface DashboardViewProps {
   currentMember: Member;
@@ -14,6 +15,7 @@ interface DashboardViewProps {
   setActiveTab: (tab: ActiveTab) => void;
   onSelectOffer: (offer: SkillOffer) => void;
   showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
+  onOpenDemo?: () => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -24,12 +26,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   setActiveTab,
   onSelectOffer,
   showToast,
+  onOpenDemo,
 }) => {
   const [now] = useState(() => Date.now());
   const [rollNumber, setRollNumber] = useState<string>(() => rollStorage.get());
   const [tempRoll, setTempRoll] = useState<string>(() => rollStorage.get());
   const rollInputRef = useRef<HTMLInputElement>(null);
   const tilt = useGlassTilt(6);
+  const [demoBannerDismissed, setDemoBannerDismissed] = useState<boolean>(() => {
+    try { return localStorage.getItem('skillswap_demo_banner_dismissed') === '1'; } catch { return false; }
+  });
 
   // Keep this card in sync if the roll number is edited anywhere else.
   useEffect(() => {
@@ -64,6 +70,29 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }, [offers, now]);
 
   const completedExchanges = bookings.filter(b => b.status === 'Completed').length;
+
+  // ---- Demo banner state (live: flips as soon as the demo seed is loaded) ----
+  const activeBookings = bookings.filter(b => b.learnerId === currentMember.id && b.status === 'Booked').length;
+  const isDemoLoaded = offers.some(o => o.id === 'off-full') && bookings.some(b => b.id === 'bk-demo-a');
+
+  const dismissDemoBanner = () => {
+    setDemoBannerDismissed(true);
+    try { localStorage.setItem('skillswap_demo_banner_dismissed', '1'); } catch { /* ignore */ }
+  };
+
+  const handleLoadDemoAndOpenGuide = () => {
+    if (!isDemoLoaded) store.loadDemoState();
+    if (onOpenDemo) {
+      onOpenDemo();
+    } else {
+      showToast('Demo state loaded — Alex (m1) active, 2 credits.', 'success');
+    }
+  };
+
+  const handleLoadDemoOnly = () => {
+    store.loadDemoState();
+    showToast('Demo state loaded — Alex (m1) active, 2 credits.', 'success');
+  };
 
   const upcomingSessions = useMemo(() => bookings
     .filter(b => b.learnerId === currentMember.id && b.status === 'Booked')
@@ -169,6 +198,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               >
                 Open Mentor Desk
               </button>
+              {onOpenDemo && (
+                <button
+                  type="button"
+                  onClick={handleLoadDemoAndOpenGuide}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold text-sm shadow-lg shadow-amber-500/40 hover:shadow-amber-500/60 transition-all hover:scale-[1.03] inline-flex items-center gap-2 ring-2 ring-white/40"
+                >
+                  <Play className="w-4 h-4 fill-white" />
+                  Launch Problem Statement Demo
+                </button>
+              )}
             </div>
           </div>
 
@@ -201,6 +240,64 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </section>
 
+      {/* ================= PROBLEM STATEMENT DEMO BANNER ================= */}
+      {onOpenDemo && !demoBannerDismissed && (
+        <section aria-label="Evaluator demo" className="relative overflow-hidden rounded-3xl border border-amber-500/30 bg-gradient-to-r from-amber-500/[0.08] via-orange-500/[0.06] to-transparent dark:from-amber-500/[0.14] dark:via-orange-500/[0.10] dark:to-transparent backdrop-blur-xl shadow-[0_24px_48px_-16px_rgba(245,158,11,0.22)] p-6 md:p-8">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-amber-400/20 rounded-full blur-3xl pointer-events-none" aria-hidden="true" />
+          <button type="button" onClick={dismissDemoBanner} aria-label="Dismiss evaluator demo banner" className="press absolute top-3 right-3 z-20 w-8 h-8 rounded-full glass-well flex items-center justify-center text-secondary-t hover:text-primary-t">
+            <X className="w-4 h-4" />
+          </button>
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center gap-6 pr-8 lg:pr-6">
+            <div className="flex-1 min-w-0">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500 text-white text-[0.7rem] font-extrabold uppercase tracking-wider shadow-md shadow-amber-600/30">
+                <Sparkles className="w-3 h-3" />
+                Hackathon Evaluation
+              </span>
+              <h3 className="text-primary-t font-extrabold text-[1.45rem] leading-tight mt-3.5">
+                Test the complete Problem Statement in 60 seconds
+              </h3>
+              <p className="text-secondary-t text-[0.94rem] leading-relaxed mt-2 max-w-2xl">
+                One click loads a fully reconciled demo state (Alex with 2 credits &amp; 3 active bookings, fully-booked offers, overlap traps, refund windows, and mentor completion flows) and walks you through all 5 modules step-by-step. Perfect for live evaluation at a glance.
+              </p>
+              <div className="flex items-center gap-2 mt-3 text-[0.82rem] font-semibold" aria-live="polite">
+                {isDemoLoaded ? (
+                  <><CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" /><span className="text-secondary-t">Demo loaded: <strong className="text-primary-t tnum">{offers.length} offers</strong>, <strong className="text-primary-t tnum">{activeBookings} active bookings</strong> for {currentMember.name}</span></>
+                ) : (
+                  <><span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" aria-hidden="true" /><span className="text-muted-t">Demo state not loaded yet — current data is the seeded baseline.</span></>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-4 mt-4 text-[0.82rem] font-semibold text-secondary-t">
+                <span className="inline-flex items-center gap-1.5"><ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> 10 + Σledger = Balance</span>
+                <span className="inline-flex items-center gap-1.5"><ClipboardList className="w-4 h-4 text-indigo-600 dark:text-indigo-400" /> All 5 Booking Blocks</span>
+                <span className="inline-flex items-center gap-1.5"><Wallet className="w-4 h-4 text-amber-600 dark:text-amber-400" /> 2-Hour Refund Rule</span>
+                <span className="inline-flex items-center gap-1.5"><CalendarCheck className="w-4 h-4 text-violet-600 dark:text-violet-400" /> Mentor Completion</span>
+              </div>
+            </div>
+            <div className="shrink-0 flex flex-col gap-2.5 lg:pt-8">
+              <button
+                type="button"
+                onClick={handleLoadDemoAndOpenGuide}
+                className="press w-full lg:w-auto min-w-[230px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-extrabold text-[0.98rem] shadow-xl shadow-amber-600/40 hover:shadow-amber-600/60 hover:scale-[1.03] transition-all inline-flex items-center justify-center gap-2.5 ring-4 ring-amber-500/20"
+              >
+                <Play className="w-5 h-5 fill-white" />
+                {isDemoLoaded ? 'Open Guided Demo' : 'Load Demo & Open Guide'}
+              </button>
+              <button
+                type="button"
+                onClick={handleLoadDemoOnly}
+                className="press w-full lg:w-auto px-5 py-2.5 rounded-2xl glass-panel text-sm font-bold text-indigo-t inline-flex items-center justify-center gap-2"
+              >
+                <Clock className="w-4 h-4" />
+                {isDemoLoaded ? 'Reload demo data' : 'Load demo data only'}
+              </button>
+              <span className="inline-flex items-center justify-center gap-1.5 text-[0.78rem] text-muted-t font-medium text-center">
+                <User className="w-3.5 h-3.5" /> No sign-in — switch members from the top bar
+              </span>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* ================= KPI GRID (Glass) ================= */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Platform Snapshot">
         <div className="glass-card rounded-2xl p-5">
@@ -224,6 +321,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="text-[0.8rem] text-muted-t mt-0.5">Verified peer sessions</div>
         </div>
       </section>
+
 
       {/* ================= HOW IT WORKS ================= */}
       <section className="grid md:grid-cols-3 gap-4" aria-label="How SkillSwap Works">
