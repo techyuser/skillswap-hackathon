@@ -16,9 +16,9 @@ type SortBy = 'rating-desc' | 'rating-asc' | 'cost-asc' | 'cost-desc';
 
 const levelBadge = (level: SkillLevel) => {
   switch (level) {
-    case 'Beginner': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-    case 'Intermediate': return 'bg-indigo-soft text-indigo-t border-indigo-200';
-    case 'Advanced': return 'bg-violet-50 text-violet-700 border-violet-200';
+    case 'Beginner': return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20';
+    case 'Intermediate': return 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20';
+    case 'Advanced': return 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20';
   }
 };
 
@@ -62,26 +62,26 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({ offers, curren
         <div>
           <h2 className="text-primary-t font-extrabold text-xl">Browse peer offers</h2>
           <p className="text-muted-t text-sm mt-0.5">
-            {filteredOffers.length} of {offers.length} offers • credits are deducted on booking, mentors earn on completion
+            <span className="tnum">{filteredOffers.length}</span> of <span className="tnum">{offers.length}</span> offers • credits deducted on booking, mentors earn on completion
           </p>
         </div>
-        <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-indigo-soft text-indigo-t border border-indigo-200">
+        <span className="text-xs font-bold px-3 py-1.5 rounded-full glass-chip text-indigo-t tnum">
           {currentMember.name} • {currentMember.credits} cr available
         </span>
       </div>
 
       {/* Filters */}
-      <div className="bg-surface border border-token rounded-2xl p-4 shadow-token-sm space-y-4">
+      <div className="glass-panel rounded-2xl p-4 space-y-4">
         <div className="flex flex-col md:flex-row gap-3 md:items-center">
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-t" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-t pointer-events-none" />
             <input
               type="search"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search skills, mentors, categories..."
               aria-label="Search offers"
-              className="w-full bg-subtle border border-token rounded-xl pl-10 pr-4 py-2.5 text-sm text-primary-t placeholder:text-muted-t focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-400"
+              className="w-full glass-well rounded-xl pl-10 pr-4 py-2.5 text-sm text-primary-t placeholder:text-muted-t focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-400"
             />
           </div>
 
@@ -92,7 +92,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({ offers, curren
               <select
                 value={selectedLevel}
                 onChange={e => setSelectedLevel(e.target.value)}
-                className="bg-subtle border border-token rounded-xl px-3 py-2.5 text-sm font-semibold text-secondary-t focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                className="glass-well rounded-xl px-3 py-2.5 text-sm font-semibold text-secondary-t focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
                 aria-label="Filter by level"
               >
                 <option value="All">All levels</option>
@@ -103,7 +103,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({ offers, curren
             <select
               value={sortBy}
               onChange={e => setSortBy(e.target.value as SortBy)}
-              className="bg-subtle border border-token rounded-xl px-3 py-2.5 text-sm font-semibold text-secondary-t focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+              className="glass-well rounded-xl px-3 py-2.5 text-sm font-semibold text-secondary-t focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
               aria-label="Sort offers"
             >
               <option value="rating-desc">Top rated</option>
@@ -124,10 +124,10 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({ offers, curren
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-colors border ${
+                className={`press px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap border ${
                   active
-                    ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-transparent shadow-sm'
-                    : 'bg-subtle text-secondary-t border-token hover:text-primary-t hover:border-[var(--border-strong)]'
+                    ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-transparent shadow-lg shadow-indigo-600/25'
+                    : 'glass-chip text-secondary-t hover:text-primary-t'
                 }`}
               >
                 {cat === 'All' ? 'All categories' : cat}
@@ -147,21 +147,21 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({ offers, curren
             return (
               <article
                 key={offer.id}
-                className={`bg-surface border rounded-2xl p-5 shadow-token-sm hover:shadow-token-md transition-shadow flex flex-col ${
-                  fullyBooked ? 'border-token opacity-80' : 'border-token hover:border-indigo-300'
+                className={`glass-card rounded-2xl p-5 flex flex-col ${
+                  fullyBooked ? 'opacity-75 saturate-50' : ''
                 }`}
               >
                 <div className="flex items-center gap-1.5 flex-wrap mb-3">
-                  <span className="text-[0.7rem] font-bold px-2 py-0.5 rounded-full bg-indigo-soft text-indigo-t border border-indigo-200">
+                  <span className="text-[0.7rem] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-t border border-indigo-500/20">
                     {offer.category}
                   </span>
                   <span className={`text-[0.7rem] font-bold px-2 py-0.5 rounded-full border ${levelBadge(offer.level)}`}>
                     {offer.level}
                   </span>
-                  <span className={`ml-auto text-[0.7rem] font-bold px-2 py-0.5 rounded-full border ${
+                  <span className={`ml-auto text-[0.7rem] font-bold px-2 py-0.5 rounded-full border tnum ${
                     fullyBooked
-                      ? 'bg-red-50 text-red-700 border-red-200'
-                      : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      ? 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20'
+                      : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
                   }`}>
                     {fullyBooked ? 'FULLY BOOKED' : `${open} open ${open === 1 ? 'slot' : 'slots'}`}
                   </span>
@@ -173,31 +173,31 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({ offers, curren
                 <div className="flex items-center gap-2.5 mt-4">
                   <span
                     aria-hidden="true"
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[0.7rem] font-bold shrink-0"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[0.7rem] font-bold shrink-0 shadow-sm"
                     style={{ background: avatarGradientFor(offer.mentorId) }}
                   >
                     {getInitials(offer.mentorName)}
                   </span>
                   <span className="text-sm font-semibold text-primary-t truncate">{offer.mentorName}</span>
                   {offer.reviewCount > 0 ? (
-                    <span className="ml-auto flex items-center gap-1 text-sm font-bold text-amber-500 shrink-0">
+                    <span className="ml-auto flex items-center gap-1 text-sm font-bold text-amber-500 shrink-0 tnum">
                       <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
                       {offer.rating.toFixed(1)}
                       <span className="text-muted-t font-medium">({offer.reviewCount})</span>
                     </span>
                   ) : (
-                    <span className="ml-auto text-[0.7rem] font-bold px-2 py-0.5 rounded-full bg-subtle text-muted-t border border-token shrink-0">New offer</span>
+                    <span className="ml-auto text-[0.7rem] font-bold px-2 py-0.5 rounded-full glass-well text-muted-t shrink-0">New offer</span>
                   )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5 mt-4">
-                  <div className="bg-subtle rounded-xl px-3 py-2.5">
+                  <div className="glass-well rounded-xl px-3 py-2.5">
                     <span className="block text-[0.7rem] font-semibold text-muted-t">Duration</span>
-                    <strong className="text-sm text-primary-t">{offer.durationMinutes} min</strong>
+                    <strong className="text-sm text-primary-t tnum">{offer.durationMinutes} min</strong>
                   </div>
-                  <div className="bg-subtle rounded-xl px-3 py-2.5">
+                  <div className="glass-well rounded-xl px-3 py-2.5">
                     <span className="block text-[0.7rem] font-semibold text-muted-t">Cost</span>
-                    <strong className="text-sm text-primary-t">{offer.creditCost} {offer.creditCost === 1 ? 'credit' : 'credits'}</strong>
+                    <strong className="text-sm text-primary-t tnum">{offer.creditCost} {offer.creditCost === 1 ? 'credit' : 'credits'}</strong>
                   </div>
                 </div>
 
@@ -206,10 +206,10 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({ offers, curren
                   disabled={isOwner || fullyBooked}
                   onClick={() => onSelectOffer(offer)}
                   title={isOwner ? 'You cannot book your own skill offer' : fullyBooked ? 'No open slots' : undefined}
-                  className={`mt-4 w-full py-2.5 rounded-lg text-sm font-bold transition-colors ${
+                  className={`press mt-4 w-full py-2.5 rounded-xl text-sm font-bold ${
                     isOwner || fullyBooked
-                      ? 'bg-subtle text-muted-t cursor-not-allowed border border-token'
-                      : 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm hover:shadow-md'
+                      ? 'glass-well text-muted-t cursor-not-allowed'
+                      : 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-600/25 hover:shadow-indigo-600/40'
                   }`}
                 >
                   {isOwner ? 'Your Offer' : fullyBooked ? 'Fully Booked' : 'Book Session'}
@@ -219,7 +219,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({ offers, curren
           })}
         </div>
       ) : (
-        <div className="bg-surface border border-token rounded-2xl p-10 text-center shadow-token-sm">
+        <div className="glass-card rounded-2xl p-10 text-center">
           <Search className="w-10 h-10 text-muted-t mx-auto mb-3" />
           <h3 className="text-primary-t font-bold">No offers match your filters</h3>
           <p className="text-muted-t text-sm mt-1 max-w-sm mx-auto">
@@ -228,7 +228,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({ offers, curren
           <button
             type="button"
             onClick={() => { setSearchQuery(''); setSelectedCategory('All'); setSelectedLevel('All'); }}
-            className="mt-4 px-4 py-2 rounded-lg bg-indigo-soft text-indigo-t text-sm font-bold border border-indigo-200 hover:border-indigo-300 transition-colors"
+            className="press mt-4 px-4 py-2 rounded-xl glass-chip text-indigo-t text-sm font-bold hover:border-indigo-400"
           >
             Clear filters
           </button>

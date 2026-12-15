@@ -1,66 +1,107 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
-/* ============================================================
-   SkillSwap design tokens — light default, dark via [data-theme]
-   Identity: a campus time-credit ledger. Tabular numerals,
-   hairline rules, deep indigo "vault ink" hero. Earned accents
-   only: ledger green #059669, rating amber --amber.
-   ============================================================ */
-:root {
-  --bg-app: #f6f7fb;
-  --bg-surface: #ffffff;
-  --bg-subtle: #eef1f6;
-  --bg-indigo-soft: #eef2ff;
-  --bg-violet-soft: #f5f3ff;
+/* App toggle drives dark: — NOT the OS color scheme. Must come after the
+   tailwind import so the variant is registered for all utilities. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-  --text-primary: #0f172a;
+/* ============================================================
+   SkillSwap — Neo-Academic Hacker Campus Edition
+   Identity: A high-precision peer-to-peer micro-learning exchange
+   built for university hackers and knowledge traders. Blends deep
+   cyber-obsidian terminal architecture with razor-sharp glass surfaces,
+   monospaced credit ledgers, and unmistakable tactile campus badges.
+   ============================================================ */
+
+/* ---------- Light tokens (Campus Parchment & Cyber Ink) ---------- */
+:root {
+  color-scheme: light;
+  --bg-app: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-glass: rgba(255, 255, 255, 0.90);
+  --bg-surface-glass-strong: rgba(255, 255, 255, 0.96);
+  --bg-subtle: #f1f5f9;
+  --bg-subtle-glass: rgba(241, 245, 249, 0.82);
+  --bg-indigo-soft: #e0e7ff;
+  --bg-violet-soft: #ede9fe;
+  --glass-fill: rgba(255, 255, 255, 0.82);
+  --glass-fill-soft: rgba(255, 255, 255, 0.65);
+  --glass-border: rgba(99, 102, 241, 0.18);
+  --glass-border-subtle: rgba(15, 23, 42, 0.08);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+  --text-primary: #090d16;
   --text-secondary: #334155;
   --text-muted: #64748b;
 
-  --indigo-700: #4338ca;
+  --indigo-700: #3730a3;
   --indigo-600: #4f46e5;
   --indigo-500: #6366f1;
   --violet-600: #7c3aed;
+  --cyan-500: #0891b2;
 
-  --ledger-green: #059669;
+  --ledger-green: #047857;
   --ledger-green-soft: #ecfdf5;
-  --amber: #d97706;
+  --amber: #b45309;
   --amber-soft: #fffbeb;
 
-  --border-color: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --border-color: #cbd5e1;
+  --border-strong: #94a3b8;
 
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 1px rgba(15, 23, 42, 0.03);
-  --shadow-md: 0 12px 32px -12px rgba(15, 23, 42, 0.14), 0 2px 6px -2px rgba(15, 23, 42, 0.06);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 12px 30px -6px rgba(79, 70, 229, 0.12);
+  --shadow-glass: 0 16px 48px 0 rgba(79, 70, 229, 0.08);
+  --shadow-glass-lg: 0 24px 60px rgba(79, 70, 229, 0.15);
+  --shadow-3d: 0 28px 70px -12px rgba(79, 70, 229, 0.22), 0 4px 16px rgba(0, 0, 0, 0.06);
+  --shadow-modal: 0 36px 90px -24px rgba(15, 23, 42, 0.4), 0 12px 32px -8px rgba(79, 70, 229, 0.2);
 
   --sidebar-width: 268px;
   --topbar-height: 74px;
 
-  --radius-card: 16px;
+  --radius-card: 14px;
   --radius-control: 10px;
+
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* ---------- Dark tokens (Cyber Terminal Obsidian) ---------- */
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg-app: #0b0b1a;
-  --bg-surface: #14142b;
-  --bg-subtle: #1c1c3a;
-  --bg-indigo-soft: #23245a;
-  --bg-violet-soft: #2a1f55;
-  --text-primary: #f1f2ff;
-  --text-secondary: #d3d6f0;
-  --text-muted: #9aa0c7;
+  --bg-app: #060812;
+  --bg-surface: #0e1122;
+  --bg-surface-glass: rgba(14, 17, 34, 0.82);
+  --bg-surface-glass-strong: rgba(18, 22, 44, 0.92);
+  --bg-subtle: #171b38;
+  --bg-subtle-glass: rgba(23, 27, 56, 0.75);
+  --bg-indigo-soft: #1e2051;
+  --bg-violet-soft: #281a4d;
+  --glass-fill: rgba(18, 22, 44, 0.72);
+  --glass-fill-soft: rgba(18, 22, 44, 0.50);
+  --glass-border: rgba(129, 140, 248, 0.22);
+  --glass-border-subtle: rgba(255, 255, 255, 0.10);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
   --indigo-600: #818cf8;
   --indigo-700: #a5b4fc;
   --ledger-green: #34d399;
-  --ledger-green-soft: #0f2e26;
+  --ledger-green-soft: #062319;
   --amber: #fbbf24;
-  --amber-soft: #2e2410;
-  --border-color: #262650;
-  --border-strong: #3b3b6e;
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+  --amber-soft: #261b07;
+
+  --border-color: #1e264d;
+  --border-strong: #2f3875;
+
+  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 12px 30px -5px rgba(0, 0, 0, 0.6);
+  --shadow-glass: 0 16px 48px 0 rgba(0, 0, 0, 0.55);
+  --shadow-glass-lg: 0 24px 60px rgba(0, 0, 0, 0.7);
+  --shadow-3d: 0 28px 70px -12px rgba(99, 102, 241, 0.35), 0 4px 24px rgba(0, 0, 0, 0.6);
+  --shadow-modal: 0 36px 90px -24px rgba(0, 0, 0, 0.85), 0 12px 32px -8px rgba(99, 102, 241, 0.3);
 }
 
 @layer base {
@@ -68,64 +109,204 @@
     background-color: var(--bg-app);
     color: var(--text-primary);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    line-height: 1.5;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     font-feature-settings: 'cv05', 'cv11';
+    overflow-x: hidden;
   }
   h1, h2, h3, .font-display {
     font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
     letter-spacing: -0.02em;
   }
+  /* Ledger data speaks in mono everywhere it appears */
+  .font-mono, code, kbd {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  ::selection {
+    background: rgba(79, 70, 229, 0.28);
+  }
 }
 
-/* Token utilities (so components can use var-based colors in both themes) */
-.bg-app        { background-color: var(--bg-app); }
-.bg-surface    { background-color: var(--bg-surface); }
-.bg-subtle     { background-color: var(--bg-subtle); }
-.bg-indigo-soft{ background-color: var(--bg-indigo-soft); }
-.bg-violet-soft{ background-color: var(--bg-violet-soft); }
-.text-primary-t   { color: var(--text-primary); }
-.text-secondary-t { color: var(--text-secondary); }
-.text-muted-t     { color: var(--text-muted); }
-.text-indigo-t    { color: var(--indigo-700); }
-.border-token     { border-color: var(--border-color); }
-.shadow-token-sm  { box-shadow: var(--shadow-sm); }
-.shadow-token-md  { box-shadow: var(--shadow-md); }
-.text-green-t     { color: var(--ledger-green); }
-.bg-green-soft    { background-color: var(--ledger-green-soft); }
+/* ---------- Token utilities (stable contract) ----------
+   Inside @layer utilities (same layer Tailwind generates in) so utility
+   variants like hover: can override these tokens — unlayered custom CSS
+   would beat every layered utility regardless of specificity. */
+@layer utilities {
+  .bg-app        { background-color: var(--bg-app); }
+  .bg-surface    { background-color: var(--bg-surface); }
+  .bg-subtle     { background-color: var(--bg-subtle); }
+  .bg-indigo-soft{ background-color: var(--bg-indigo-soft); }
+  .bg-violet-soft{ background-color: var(--bg-violet-soft); }
+  .text-primary-t   { color: var(--text-primary); }
+  .text-secondary-t { color: var(--text-secondary); }
+  .text-muted-t     { color: var(--text-muted); }
+  .text-indigo-t    { color: var(--indigo-700); }
+  .border-token     { border-color: var(--border-color); }
+  .shadow-token-sm  { box-shadow: var(--shadow-sm); }
+  .shadow-token-md  { box-shadow: var(--shadow-md); }
+  .text-green-t     { color: var(--ledger-green); }
+  .bg-green-soft    { background-color: var(--ledger-green-soft); }
+}
 
-/* Tabular numerals for every credit figure / ledger amount —
-   the numbers never jitter as balances change. */
+/* Tabular numerals for every credit figure / ledger amount */
 .tnum { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; }
-
-/* Hero aurora gradient (matches reference) */
-.hero-banner {
-  background:
-    radial-gradient(60% 90% at 88% 10%, rgba(167, 139, 250, 0.55) 0%, rgba(167, 139, 250, 0) 60%),
-    radial-gradient(50% 80% at 5% 100%, rgba(56, 189, 238, 0.28) 0%, rgba(56, 189, 238, 0) 60%),
-    linear-gradient(135deg, #1e1b4b 0%, #3730a3 48%, #6d28d9 100%);
+.ledger-num {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
-.hero-banner::before {
+
+/* ---------- Ambient aurora backdrop (shows through the glass) ---------- */
+.aurora-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 45% at 12% 0%, rgba(99, 102, 241, 0.16) 0%, transparent 70%),
+    radial-gradient(50% 40% at 92% 18%, rgba(124, 58, 237, 0.13) 0%, transparent 70%),
+    radial-gradient(45% 40% at 55% 100%, rgba(6, 182, 212, 0.10) 0%, transparent 70%);
+}
+[data-theme="dark"] .aurora-bg {
+  background:
+    radial-gradient(55% 45% at 12% 0%, rgba(99, 102, 241, 0.22) 0%, transparent 70%),
+    radial-gradient(50% 40% at 92% 18%, rgba(124, 58, 237, 0.20) 0%, transparent 70%),
+    radial-gradient(45% 40% at 55% 100%, rgba(6, 182, 212, 0.14) 0%, transparent 70%);
+}
+
+/* ---------- Glassmorphism utilities ----------
+   Wrapped in @layer components (below Tailwind's utilities layer) so
+   utility overrides in markup — border-*, shadow-*, bg-* — actually win.
+   Previously unlayered, these silently defeated every such override. */
+@layer components {
+.glass-panel {
+  background: var(--bg-surface-glass);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--shadow-glass);
+}
+
+.glass-card {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.52), rgba(255,255,255,0) 42%),
+    var(--glass-fill);
+  backdrop-filter: blur(16px) saturate(1.35);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--shadow-glass);
+  transition: transform 0.35s var(--ease-out-expo), box-shadow 0.35s var(--ease-out-expo), border-color 0.2s ease;
+}
+[data-theme="dark"] .glass-card {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0) 42%),
+    var(--glass-fill);
+}
+
+.glass-well {
+  background: var(--bg-subtle-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--glass-border-subtle);
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+[data-theme="dark"] .glass-well { box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35); }
+
+.glass-chip {
+  background: var(--glass-fill-soft);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border-subtle);
+  box-shadow: var(--glass-highlight);
+}
+
+.glass-modal {
+  background: var(--bg-surface-glass-strong);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--shadow-modal);
+}
+
+.glass-overlay {
+  background: rgba(7, 9, 25, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+}
+
+/* ---------- 3D utilities ---------- */
+.perspective-container {
+  perspective: 1200px;
+}
+.preserve-3d { transform-style: preserve-3d; }
+.tz-1 { transform: translateZ(10px); }
+.tz-2 { transform: translateZ(20px); }
+.tz-3 { transform: translateZ(32px); }
+.tz-4 { transform: translateZ(44px); }
+
+/* Tilt cards: hover lift lives here; JS tilt (if any) sets --rx/--ry only */
+.tilt-card {
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0px));
+  transition: transform 0.35s var(--ease-out-expo), box-shadow 0.35s var(--ease-out-expo), border-color 0.2s ease;
+}
+@media (hover: none), (pointer: coarse) {
+  .tilt-card { transform: none; }
+}
+
+/* Specular sheen sweep on hover */
+.sheen { position: relative; overflow: hidden; }
+.sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.35) 50%, transparent 60%);
+  transform: translateX(-120%);
+  transition: transform 0.7s var(--ease-out-expo);
+  pointer-events: none;
+}
+.sheen:hover::after { transform: translateX(120%); }
+
+/* Press feedback for buttons / actionable cards */
+.press {
+  transition: transform 0.18s var(--ease-out-expo), box-shadow 0.18s var(--ease-out-expo), background-color 0.18s ease;
+}
+.press:active { transform: translateY(1px) scale(0.98); }
+
+/* ---------- Hero aurora gradient (deep vault ink) ---------- */
+.hero-banner, .hero-banner-3d {
+  background:
+    radial-gradient(60% 90% at 88% 10%, rgba(167, 139, 250, 0.45) 0%, rgba(167, 139, 250, 0) 60%),
+    radial-gradient(50% 80% at 5% 100%, rgba(56, 189, 238, 0.22) 0%, rgba(56, 189, 238, 0) 60%),
+    linear-gradient(135deg, #18163f 0%, #312e81 48%, #5b21b6 100%);
+}
+.hero-banner::before, .hero-banner-3d::before {
   content: '';
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px);
-  background-size: 36px 36px;
-  mask-image: radial-gradient(ellipse at 80% 20%, #000 0%, transparent 70%);
-  -webkit-mask-image: radial-gradient(ellipse at 80% 20%, #000 0%, transparent 70%);
+    linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse at 75% 20%, #000 0%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at 75% 20%, #000 0%, transparent 75%);
   pointer-events: none;
 }
 
-/* Roll number input focus (reference) */
+/* Roll number input focus — amber-700 in light (passes 3:1 on white),
+   bright amber kept only in dark where it sits on near-black. */
 .roll-input:focus {
   outline: none;
+  border-color: #b45309 !important;
+  box-shadow: 0 0 0 4px rgba(180, 83, 9, 0.35);
+}
+[data-theme="dark"] .roll-input:focus {
   border-color: #fbbf24 !important;
-  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.3);
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.35);
 }
 
-/* Plain, human hairline focus ring for form controls (mint */
+/* Visible keyboard focus for form controls (human hairline ring) */
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
   outline: 2px solid var(--indigo-500);
   outline-offset: 2px;
@@ -149,21 +330,31 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
-/* Toast slide-in — motion answers the action (a result just happened) */
+/* ---------- Motion (answers action only) ---------- */
 @keyframes toast-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.toast-in { animation: toast-in 0.18s cubic-bezier(0.4, 0, 0.2, 1); }
-
-/* Modal fade */
-@keyframes modal-in {
-  from { opacity: 0; transform: translateY(6px) scale(0.99); }
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
-.modal-in { animation: modal-in 0.18s ease-out; }
+.toast-in { animation: toast-in 0.22s cubic-bezier(0.4, 0, 0.2, 1); }
+
+@keyframes modal-in-3d {
+  from { opacity: 0; transform: perspective(1200px) translateY(14px) scale(0.97) rotateX(4deg); }
+  to   { opacity: 1; transform: perspective(1200px) translateY(0) scale(1) rotateX(0deg); }
+}
+.modal-in { animation: modal-in-3d 0.32s var(--ease-out-expo); }
+
+@keyframes pop-in {
+  0% { transform: scale(0.8); opacity: 0; }
+  70% { transform: scale(1.05); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.pop-in { animation: pop-in 0.25s var(--ease-spring); }
 
 @media (prefers-reduced-motion: reduce) {
-  .toast-in, .modal-in { animation: none; }
-  *, *::before, *::after { transition-duration: 0.01ms !important; }
+  .toast-in, .modal-in, .pop-in {
+    animation: none;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+  }
 }

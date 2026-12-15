@@ -5,6 +5,10 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>skillswap</title>
+    <!-- Set theme before first paint (mirrors SidebarLayout themeStorage) to avoid FOUC -->
+    <script>
+      try { document.documentElement.dataset.theme = localStorage.getItem('skillswap_theme') === 'dark' ? 'dark' : 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
+    </script>
   </head>
   <body>
     <div id="root"></div>

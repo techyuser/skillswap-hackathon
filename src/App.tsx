@@ -8,6 +8,7 @@ import { WalletView } from './components/WalletView';
 import { SessionsView } from './components/SessionsView';
 import { MentorDeskView } from './components/MentorDeskView';
 import { DashboardView } from './components/DashboardView';
+import { DemoTourModal } from './components/DemoTourModal';
 import { Heart } from 'lucide-react';
 
 interface ToastState {
@@ -20,6 +21,7 @@ function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [state, setState] = useState(store.getState());
   const [selectedOffer, setSelectedOffer] = useState<SkillOffer | null>(null);
+  const [demoOpen, setDemoOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimer = useRef<number | null>(null);
 
@@ -60,6 +62,7 @@ function App() {
       mentorOffersCount={mentorOffersCount}
       toast={toast}
       onClearToast={() => setToast(null)}
+      onOpenDemo={() => setDemoOpen(true)}
     >
       <div className="min-h-full flex flex-col">
         <div className="flex-1">
@@ -121,6 +124,16 @@ function App() {
           </p>
         </footer>
       </div>
+
+      {/* Problem-statement demo guide */}
+      {demoOpen && (
+        <DemoTourModal
+          onClose={() => setDemoOpen(false)}
+          onNavigate={(tab) => setActiveTab(tab)}
+          onSwitchMember={(id) => { store.setCurrentMember(id); setState({ ...store.getState() }); }}
+          showToast={showToast}
+        />
+      )}
 
       {/* Detail Modal */}
       {selectedOffer && (

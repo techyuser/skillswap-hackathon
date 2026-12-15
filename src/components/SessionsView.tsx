@@ -21,9 +21,9 @@ const TABS: Array<{ key: SessionsTab; label: string }> = [
 
 const statusBadge = (status: Booking['status']) => {
   switch (status) {
-    case 'Booked': return 'bg-blue-50 text-blue-700 border-blue-200';
-    case 'Completed': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-    case 'Cancelled': return 'bg-red-50 text-red-700 border-red-200';
+    case 'Booked': return 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20';
+    case 'Completed': return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20';
+    case 'Cancelled': return 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20';
   }
 };
 
@@ -52,7 +52,6 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMem
     .filter(b => b.status === tab)
     .sort((a, b) => {
       const diff = new Date(a.startTime).getTime() - new Date(b.startTime).getTime();
-      // Upcoming reads soonest-first; history reads most-recent-first
       return tab === 'Booked' ? diff : -diff;
     }), [memberBookings, tab]);
 
@@ -111,16 +110,16 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMem
         <div>
           <h2 className="text-primary-t font-extrabold text-xl">Your learning sessions</h2>
           <p className="text-muted-t text-sm mt-0.5">
-            {counts.Booked} upcoming • {counts.Completed} completed • refunds are ≥2h for 100%, under 2h for 50%
+            <span className="tnum">{counts.Booked} upcoming • {counts.Completed} completed</span> • refunds are ≥2h for 100%, under 2h for 50%
           </p>
         </div>
-        <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-indigo-soft text-indigo-t border border-indigo-200">
+        <span className="text-xs font-bold px-3 py-1.5 rounded-full glass-chip text-indigo-t">
           Max 3 active bookings
         </span>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2" role="tablist" aria-label="Session status">
+      <div className="inline-flex flex-wrap items-center gap-1.5 glass-panel rounded-2xl p-1.5" role="tablist" aria-label="Session status">
         {TABS.map(t => {
           const active = tab === t.key;
           return (
@@ -130,14 +129,14 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMem
               role="tab"
               aria-selected={active}
               onClick={() => setTab(t.key)}
-              className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors border ${
+              className={`press px-4 py-2 rounded-xl text-sm font-bold border ${
                 active
-                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-transparent shadow-sm'
-                  : 'bg-surface text-secondary-t border-token hover:text-primary-t hover:border-[var(--border-strong)]'
+                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-transparent shadow-md shadow-indigo-600/25'
+                  : 'text-secondary-t border-transparent hover:text-primary-t'
               }`}
             >
               {t.label}
-              <span className={`ml-2 text-[0.7rem] px-1.5 py-0.5 rounded-full ${active ? 'bg-white/25 text-white' : 'bg-subtle text-muted-t'}`}>
+              <span className={`ml-2 text-[0.7rem] px-1.5 py-0.5 rounded-full tnum ${active ? 'bg-white/25 text-white' : 'bg-[var(--bg-subtle-glass)] text-muted-t'}`}>
                 {counts[t.key]}
               </span>
             </button>
@@ -155,16 +154,24 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMem
             return (
               <article
                 key={booking.id}
-                className="bg-surface border border-token rounded-2xl p-5 shadow-token-sm hover:shadow-token-md transition-shadow flex flex-col md:flex-row md:items-center justify-between gap-4"
+                className="glass-card rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 relative overflow-hidden"
               >
-                <div className="flex-1 min-w-0">
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-0 top-0 bottom-0 w-1 ${
+                    isBooked ? 'bg-gradient-to-b from-indigo-500 to-violet-500' :
+                    isCompleted ? 'bg-gradient-to-b from-emerald-500 to-teal-500' :
+                    'bg-gradient-to-b from-red-400 to-rose-500'
+                  }`}
+                />
+                <div className="flex-1 min-w-0 pl-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`text-[0.7rem] font-bold px-2.5 py-1 rounded-full border ${statusBadge(booking.status)}`}>
+                    <span className={`text-[0.7rem] font-bold px-2.5 py-1 rounded-full border backdrop-blur-md ${statusBadge(booking.status)}`}>
                       {booking.status}
                     </span>
                     <span className="text-[11px] font-mono text-muted-t truncate">{booking.id}</span>
                     {isBooked && refund && (
-                      <span className="text-[11px] font-bold text-cyan-700 bg-cyan-50 border border-cyan-200 px-2 py-0.5 rounded-full">
+                      <span className="text-[11px] font-bold text-cyan-700 dark:text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 backdrop-blur-md px-2 py-0.5 rounded-full tnum">
                         Cancel now: {refund.pct}% refund ({refund.amount} cr)
                       </span>
                     )}
@@ -176,7 +183,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMem
                       <Calendar className="w-4 h-4 text-indigo-500" />
                       {formatWhen(booking.startTime)}
                     </span>
-                    <span className="font-bold text-indigo-t">{booking.creditCost} credits</span>
+                    <span className="font-bold text-indigo-t tnum">{booking.creditCost} credits</span>
                   </p>
 
                   {booking.rating ? (
@@ -198,7 +205,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMem
                     <button
                       type="button"
                       onClick={() => handleCancel(booking)}
-                      className="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold transition-colors inline-flex items-center gap-1.5"
+                      className="press px-4 py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 backdrop-blur-md text-red-700 dark:text-red-400 text-xs font-bold inline-flex items-center gap-1.5"
                     >
                       <XCircle className="w-4 h-4" />
                       Cancel session
@@ -208,14 +215,14 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMem
                     <button
                       type="button"
                       onClick={() => openRating(booking.id)}
-                      className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold shadow-sm hover:shadow-md transition-shadow inline-flex items-center gap-1.5"
+                      className="press px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold shadow-lg shadow-indigo-600/25 inline-flex items-center gap-1.5"
                     >
                       <Star className="w-4 h-4 fill-white" />
                       Rate session
                     </button>
                   )}
                   {isCompleted && booking.rating && (
-                    <span className="text-xs text-emerald-600 font-bold inline-flex items-center gap-1.5">
+                    <span className="text-xs text-emerald-700 dark:text-emerald-400 font-bold inline-flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4" /> Reviewed
                     </span>
                   )}
@@ -225,7 +232,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMem
           })}
         </div>
       ) : (
-        <div className="bg-surface border border-token rounded-2xl p-10 text-center shadow-token-sm">
+        <div className="glass-card rounded-2xl p-10 text-center">
           <Calendar className="w-10 h-10 text-muted-t mx-auto mb-3" />
           <h3 className="text-primary-t font-bold">
             {tab === 'Booked' ? 'No upcoming sessions' : tab === 'Completed' ? 'No completed sessions yet' : 'Nothing cancelled'}
@@ -240,8 +247,8 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMem
 
       {/* Rating modal */}
       {ratingModalBookingId && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="rate-title">
-          <div className="modal-in bg-surface border border-token rounded-2xl p-7 max-w-md w-full shadow-xl space-y-5">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 glass-overlay" role="dialog" aria-modal="true" aria-labelledby="rate-title">
+          <div className="modal-in glass-modal rounded-3xl p-7 max-w-md w-full space-y-5">
             <div>
               <h3 id="rate-title" className="text-primary-t font-extrabold text-xl">Rate your session</h3>
               <p className="text-muted-t text-sm mt-1">Your rating updates the offer&apos;s public average immediately. One rating per session.</p>
@@ -260,9 +267,9 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMem
                     onClick={() => setRatingScore(star)}
                     onMouseEnter={() => setHoverScore(star)}
                     onMouseLeave={() => setHoverScore(0)}
-                    className="p-1 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 rounded-lg transition-transform hover:scale-110"
+                    className="p-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 rounded-xl transition-transform hover:scale-125 hover:-translate-y-0.5"
                   >
-                    <Star className={`w-9 h-9 ${filled ? 'text-amber-400 fill-amber-400' : 'text-[var(--border-strong)]'}`} />
+                    <Star className={`w-9 h-9 drop-shadow-sm ${filled ? 'text-amber-400 fill-amber-400' : 'text-[var(--border-strong)]'}`} />
                   </button>
                 );
               })}
@@ -276,26 +283,26 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMem
                 value={reviewComment}
                 onChange={e => setReviewComment(e.target.value)}
                 placeholder="What did you learn, and how did the mentor help?"
-                className="w-full bg-subtle border border-token rounded-xl p-3 text-sm text-primary-t placeholder:text-muted-t focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-400 resize-none"
+                className="w-full glass-well rounded-xl p-3 text-sm text-primary-t placeholder:text-muted-t focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-400 resize-none"
               />
             </div>
 
             {error && (
-              <p className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert">{error}</p>
+              <p className="text-xs font-semibold text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/20 backdrop-blur-md rounded-xl px-3 py-2" role="alert">{error}</p>
             )}
 
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setRatingModalBookingId(null)}
-                className="flex-1 py-2.5 rounded-xl bg-subtle border border-token text-secondary-t font-bold text-sm hover:text-primary-t transition-colors"
+                className="press flex-1 py-2.5 rounded-xl glass-well text-secondary-t font-bold text-sm hover:text-primary-t"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => handleRateSubmit(ratingModalBookingId)}
-                className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold text-sm shadow-sm hover:shadow-md transition-shadow"
+                className="press flex-1 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold text-sm shadow-lg shadow-indigo-600/25"
               >
                 Submit review
               </button>
