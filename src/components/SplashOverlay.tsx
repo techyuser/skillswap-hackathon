@@ -1,51 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 
-const SPLASH_KEY = 'skillswap_splash_seen';
-
 interface SplashOverlayProps {
   rollNumber: string;
 }
 
 export const SplashOverlay: React.FC<SplashOverlayProps> = ({ rollNumber }) => {
-  const [shouldShow] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem(SPLASH_KEY) !== '1';
-    } catch {
-      return true;
-    }
-  });
   const [exiting, setExiting] = useState(false);
-  const [unmounted, setUnmounted] = useState(!shouldShow);
+  const [unmounted, setUnmounted] = useState(false);
 
   const dismiss = () => {
     if (exiting) return;
     setExiting(true);
-    try {
-      sessionStorage.setItem(SPLASH_KEY, '1');
-    } catch {
-      /* ignore */
-    }
     window.setTimeout(() => {
       setUnmounted(true);
     }, 520);
   };
 
   useEffect(() => {
-    if (!shouldShow) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const autoTimer = window.setTimeout(() => {
       setExiting(true);
-      try {
-        sessionStorage.setItem(SPLASH_KEY, '1');
-      } catch {
-        /* ignore */
-      }
       window.setTimeout(() => setUnmounted(true), reduced ? 50 : 520);
     }, reduced ? 700 : 2100);
 
     return () => window.clearTimeout(autoTimer);
-  }, [shouldShow]);
+  }, []);
 
   if (unmounted) return null;
 
