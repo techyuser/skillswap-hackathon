@@ -202,10 +202,10 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
       onRefresh();
       switchTo('m1');
       setActiveTab('dashboard');
-      say(0, 'Demo state live — Alex: 2 cr, 3 active bookings');
+      say(0, 'Demo state live — Aarav: 2 cr, 3 active bookings');
       if (!(await beat())) return;
 
-      // 2 · Real booking (Liam, 10 cr → books a 2-cr offer; ledger + pill update)
+      // 2 · Real booking (Arjun, 10 cr → books a 2-cr offer; ledger + pill update)
       switchTo('m3');
       await goTo('marketplace', 'offer-off-more-1');
       if (!alive()) return;
@@ -241,7 +241,7 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
         if (!(await beat())) return;
       }
 
-      // 4 · Self-booking (Alex tries his own offer)
+      // 4 · Self-booking (Aarav tries his own offer)
       switchTo('m1');
       await goTo('marketplace', 'offer-off-own');
       if (!alive()) return;
@@ -258,7 +258,7 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
       say(4, 'Fully booked — no open slots');
       if (!(await beat())) return;
 
-      // 6 · 3-active limit / overlap (Alex already has 3 active bookings)
+      // 6 · 3-active limit / overlap (Aarav already has 3 active bookings)
       await goTo('sessions', 'booking-bk-demo-c');
       if (!alive()) return;
       {
@@ -293,7 +293,7 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
         const res = store.completeSession('bk-demo-started');
         const liam = store.getState().members.find(m => m.id === 'm3');
         say(7, res.success
-          ? `Completed — Liam +3 cr (${liam?.credits ?? '?'} cr)`
+          ? `Completed — Arjun +3 cr (${liam?.credits ?? '?'} cr)`
           : `Completion failed: ${res.error ?? 'unknown'}`);
         if (!(await beat())) return;
       }

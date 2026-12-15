@@ -3,7 +3,7 @@ import type { Member, SkillOffer, Booking, CreditTransaction } from '../types';
 export const INITIAL_MEMBERS: Member[] = [
   {
     id: 'm1',
-    name: 'Alex Chen',
+    name: 'Aarav Mehta',
     role: 'Full Stack & AI Dev',
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
     credits: 10,
@@ -13,7 +13,7 @@ export const INITIAL_MEMBERS: Member[] = [
   },
   {
     id: 'm2',
-    name: 'Dr. Maya Patel',
+    name: 'Dr. Ananya Iyer',
     role: 'UX Architect & Design Lead',
     avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
     credits: 10,
@@ -23,7 +23,7 @@ export const INITIAL_MEMBERS: Member[] = [
   },
   {
     id: 'm3',
-    name: 'Liam Vance',
+    name: 'Arjun Kapoor',
     role: 'Rust & Systems Engineer',
     avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
     credits: 10,
@@ -33,7 +33,7 @@ export const INITIAL_MEMBERS: Member[] = [
   },
   {
     id: 'm4',
-    name: 'Elena Rostova',
+    name: 'Priya Sharma',
     role: 'Data Scientist & AI Researcher',
     avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
     credits: 10,
@@ -55,7 +55,7 @@ export const INITIAL_OFFERS: SkillOffer[] = [
   {
     id: 'off-1',
     mentorId: 'm1',
-    mentorName: 'Alex Chen',
+    mentorName: 'Aarav Mehta',
     mentorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
     title: 'Advanced React 19 & Concurrent Mode Mastery',
     category: 'Tech',
@@ -76,7 +76,7 @@ export const INITIAL_OFFERS: SkillOffer[] = [
   {
     id: 'off-2',
     mentorId: 'm2',
-    mentorName: 'Dr. Maya Patel',
+    mentorName: 'Dr. Ananya Iyer',
     mentorAvatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
     title: 'Figma Auto-Layout & Design Systems Architecture',
     category: 'Design',
@@ -96,7 +96,7 @@ export const INITIAL_OFFERS: SkillOffer[] = [
   {
     id: 'off-3',
     mentorId: 'm4',
-    mentorName: 'Elena Rostova',
+    mentorName: 'Priya Sharma',
     mentorAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
     title: 'Production LLM Prompt Engineering & RAG Pipelines',
     category: 'AI & Data',
@@ -116,7 +116,7 @@ export const INITIAL_OFFERS: SkillOffer[] = [
   {
     id: 'off-4',
     mentorId: 'm3',
-    mentorName: 'Liam Vance',
+    mentorName: 'Arjun Kapoor',
     mentorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
     title: 'Rust Memory Safety & Zero-Cost Abstractions',
     category: 'Tech',
@@ -136,7 +136,7 @@ export const INITIAL_OFFERS: SkillOffer[] = [
   {
     id: 'off-5',
     mentorId: 'm2',
-    mentorName: 'Dr. Maya Patel',
+    mentorName: 'Dr. Ananya Iyer',
     mentorAvatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
     title: 'Cinematic Micro-Interactions & Framer Motion',
     category: 'Design',
@@ -156,7 +156,7 @@ export const INITIAL_OFFERS: SkillOffer[] = [
   {
     id: 'off-6',
     mentorId: 'm3',
-    mentorName: 'Liam Vance',
+    mentorName: 'Arjun Kapoor',
     mentorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
     title: 'Acoustic Fingerstyle Guitar Fundamentals',
     category: 'Music',
@@ -176,7 +176,7 @@ export const INITIAL_OFFERS: SkillOffer[] = [
   {
     id: 'off-7',
     mentorId: 'm4',
-    mentorName: 'Elena Rostova',
+    mentorName: 'Priya Sharma',
     mentorAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
     title: 'Conversational Spanish for Tech Professionals',
     category: 'Languages',
@@ -196,7 +196,7 @@ export const INITIAL_OFFERS: SkillOffer[] = [
   {
     id: 'off-8',
     mentorId: 'm1',
-    mentorName: 'Alex Chen',
+    mentorName: 'Aarav Mehta',
     mentorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
     title: 'GraphQL API Architecture & Federation in Node.js',
     category: 'Tech',
@@ -216,7 +216,7 @@ export const INITIAL_OFFERS: SkillOffer[] = [
   {
     id: 'off-9',
     mentorId: 'm4',
-    mentorName: 'Elena Rostova',
+    mentorName: 'Priya Sharma',
     mentorAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
     title: 'Mindfulness & Deep Work Protocols for Engineers',
     category: 'Wellness',
@@ -236,7 +236,7 @@ export const INITIAL_OFFERS: SkillOffer[] = [
   {
     id: 'off-10',
     mentorId: 'm2',
-    mentorName: 'Dr. Maya Patel',
+    mentorName: 'Dr. Ananya Iyer',
     mentorAvatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
     title: 'UX Research Methods: User Interviews & Affinity Mapping',
     category: 'Design',
@@ -256,7 +256,7 @@ export const INITIAL_OFFERS: SkillOffer[] = [
   {
     id: 'off-11',
     mentorId: 'm3',
-    mentorName: 'Liam Vance',
+    mentorName: 'Arjun Kapoor',
     mentorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
     title: 'Docker, Kubernetes & Cloud Native Deployment',
     category: 'Tech',
@@ -276,7 +276,7 @@ export const INITIAL_OFFERS: SkillOffer[] = [
   {
     id: 'off-12',
     mentorId: 'm1',
-    mentorName: 'Alex Chen',
+    mentorName: 'Aarav Mehta',
     mentorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
     title: 'Full-Stack TypeScript Architecture & Monorepos',
     category: 'Tech',

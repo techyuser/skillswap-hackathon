@@ -80,7 +80,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const handleLoadDemoOnly = () => {
     store.loadDemoState();
-    showToast('Demo state loaded — Alex (m1) active, 2 credits.', 'success');
+    showToast('Demo state loaded — Aarav (m1) active, 2 credits.', 'success');
   };
 
   const upcomingSessions = useMemo(() => bookings

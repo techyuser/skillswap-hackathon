@@ -25,7 +25,7 @@ const loadInitialState = (): AppState => {
   }
   return {
     members: INITIAL_MEMBERS,
-    currentMemberId: 'm1', // Default to Alex Chen
+    currentMemberId: 'm1', // Default to Aarav Mehta
     offers: INITIAL_OFFERS,
     bookings: INITIAL_BOOKINGS,
     transactions: INITIAL_TRANSACTIONS,
@@ -48,13 +48,13 @@ const persist = () => {
  * Demo seeder: builds a deterministic, judge-ready state that exercises
  * every problem-statement scenario at a glance.
  *
- * Actors (relative to current member m1 Alex Chen):
+ * Actors (relative to current member m1 Aarav Mehta):
  *  - m1 (Alex)  — 2 credits, 3 active bookings (one within 1h = 50% refund,
  *                 one 5h away = 100% refund, one future), 1 completed unrated,
  *                 1 completed rated. Self-offer present for self-book block.
  *  - m2 (Maya)  — 4 credits (insufficient for the 5-credit offer found in
  *                 marketplace), owns the 5-credit offer.
- *  - m3 (Liam)  — mentor for the app-created offer used in completion flow.
+ *  - m3 (Arjun)  — mentor for the app-created offer used in completion flow.
  *
  * All balances reconcile: credits = 10 + sum(ledger) for every member.
  * All slot times are computed from the real current date so the 2-hour
@@ -94,28 +94,28 @@ export function buildDemoState(): AppState {
 
   const members: Member[] = [
     {
-      id: 'm1', name: 'Alex Chen', role: 'Full Stack & AI Dev',
+      id: 'm1', name: 'Aarav Mehta', role: 'Full Stack & AI Dev',
       avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
       credits: 2,
       bio: 'Building neural agents and scalable distributed systems.',
       skillsOfferedCount: 2, sessionsCompletedCount: 2,
     },
     {
-      id: 'm2', name: 'Dr. Maya Patel', role: 'UX Architect & Design Lead',
+      id: 'm2', name: 'Dr. Ananya Iyer', role: 'UX Architect & Design Lead',
       avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
       credits: 4,
       bio: 'Design systems fanatic and accessibility advocate.',
       skillsOfferedCount: 2, sessionsCompletedCount: 2,
     },
     {
-      id: 'm3', name: 'Liam Vance', role: 'Rust & Systems Engineer',
+      id: 'm3', name: 'Arjun Kapoor', role: 'Rust & Systems Engineer',
       avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
       credits: 10,
       bio: 'Low-level performance optimizer and embedded systems hacker.',
       skillsOfferedCount: 2, sessionsCompletedCount: 1,
     },
     {
-      id: 'm4', name: 'Elena Rostova', role: 'Data Scientist & AI Researcher',
+      id: 'm4', name: 'Priya Sharma', role: 'Data Scientist & AI Researcher',
       avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
       credits: 10,
       bio: 'Machine learning researcher focusing on NLP and LLMs.',
@@ -126,7 +126,7 @@ export function buildDemoState(): AppState {
   const offers: SkillOffer[] = [
     // --- m1's own offer (self-booking block) ---
     {
-      id: 'off-own', mentorId: 'm1', mentorName: 'Alex Chen',
+      id: 'off-own', mentorId: 'm1', mentorName: 'Aarav Mehta',
       mentorAvatar: members[0].avatar,
       title: 'Advanced React 19 & Concurrent Mode Mastery',
       category: 'Tech', level: 'Advanced', durationMinutes: 60, creditCost: 3,
@@ -141,7 +141,7 @@ export function buildDemoState(): AppState {
     },
     // --- 5-credit offer (insufficient-credits block for m2 with 4cr / m1 with 2cr) ---
     {
-      id: 'off-5cr', mentorId: 'm2', mentorName: 'Dr. Maya Patel',
+      id: 'off-5cr', mentorId: 'm2', mentorName: 'Dr. Ananya Iyer',
       mentorAvatar: members[1].avatar,
       title: 'Executive Portfolio & Design Systems Review',
       category: 'Design', level: 'Advanced', durationMinutes: 60, creditCost: 5,
@@ -155,7 +155,7 @@ export function buildDemoState(): AppState {
     },
     // --- Fully booked offer (no open slots) ---
     {
-      id: 'off-full', mentorId: 'm4', mentorName: 'Elena Rostova',
+      id: 'off-full', mentorId: 'm4', mentorName: 'Priya Sharma',
       mentorAvatar: members[3].avatar,
       title: 'Production LLM Prompt Engineering & RAG Pipelines',
       category: 'AI & Data', level: 'Advanced', durationMinutes: 60, creditCost: 4,
@@ -170,7 +170,7 @@ export function buildDemoState(): AppState {
     },
     // --- Overlap offer: slot overlaps m1 booking C (+26h, 60m) ---
     {
-      id: 'off-overlap', mentorId: 'm3', mentorName: 'Liam Vance',
+      id: 'off-overlap', mentorId: 'm3', mentorName: 'Arjun Kapoor',
       mentorAvatar: members[2].avatar,
       title: 'Rust Memory Safety & Zero-Cost Abstractions',
       category: 'Tech', level: 'Advanced', durationMinutes: 60, creditCost: 2,
@@ -185,7 +185,7 @@ export function buildDemoState(): AppState {
     },
     // --- Mentor-completion offer (m3 mentors m1) ---
     {
-      id: demoOfferId, mentorId: 'm3', mentorName: 'Liam Vance',
+      id: demoOfferId, mentorId: 'm3', mentorName: 'Arjun Kapoor',
       mentorAvatar: members[2].avatar,
       title: 'Docker, Kubernetes & Cloud Native Deployment',
       category: 'Tech', level: 'Intermediate', durationMinutes: 60, creditCost: 3,
@@ -200,7 +200,7 @@ export function buildDemoState(): AppState {
     },
     // --- m1's three active booking offers ---
     {
-      id: 'off-a', mentorId: 'm2', mentorName: 'Dr. Maya Patel',
+      id: 'off-a', mentorId: 'm2', mentorName: 'Dr. Ananya Iyer',
       mentorAvatar: members[1].avatar,
       title: 'Figma Auto-Layout & Design Systems Architecture',
       category: 'Design', level: 'Intermediate', durationMinutes: 45, creditCost: 2,
@@ -214,7 +214,7 @@ export function buildDemoState(): AppState {
       ],
     },
     {
-      id: 'off-b', mentorId: 'm4', mentorName: 'Elena Rostova',
+      id: 'off-b', mentorId: 'm4', mentorName: 'Priya Sharma',
       mentorAvatar: members[3].avatar,
       title: 'Mindfulness & Deep Work Protocols for Engineers',
       category: 'Wellness', level: 'Beginner', durationMinutes: 30, creditCost: 3,
@@ -227,7 +227,7 @@ export function buildDemoState(): AppState {
       ],
     },
     {
-      id: 'off-c', mentorId: 'm2', mentorName: 'Dr. Maya Patel',
+      id: 'off-c', mentorId: 'm2', mentorName: 'Dr. Ananya Iyer',
       mentorAvatar: members[1].avatar,
       title: 'Cinematic Micro-Interactions & Framer Motion',
       category: 'Design', level: 'Intermediate', durationMinutes: 45, creditCost: 3,
@@ -242,7 +242,7 @@ export function buildDemoState(): AppState {
     },
     // --- Additional marketplace depth (12+ offers total) ---
     {
-      id: 'off-more-1', mentorId: 'm4', mentorName: 'Elena Rostova',
+      id: 'off-more-1', mentorId: 'm4', mentorName: 'Priya Sharma',
       mentorAvatar: members[3].avatar,
       title: 'Conversational Spanish for Tech Professionals',
       category: 'Languages', level: 'Beginner', durationMinutes: 45, creditCost: 2,
@@ -256,7 +256,7 @@ export function buildDemoState(): AppState {
       ],
     },
     {
-      id: 'off-more-2', mentorId: 'm3', mentorName: 'Liam Vance',
+      id: 'off-more-2', mentorId: 'm3', mentorName: 'Arjun Kapoor',
       mentorAvatar: members[2].avatar,
       title: 'Acoustic Fingerstyle Guitar Fundamentals',
       category: 'Music', level: 'Beginner', durationMinutes: 45, creditCost: 2,
@@ -269,7 +269,7 @@ export function buildDemoState(): AppState {
       ],
     },
     {
-      id: 'off-more-3', mentorId: 'm1', mentorName: 'Alex Chen',
+      id: 'off-more-3', mentorId: 'm1', mentorName: 'Aarav Mehta',
       mentorAvatar: members[0].avatar,
       title: 'GraphQL API Architecture & Federation in Node.js',
       category: 'Tech', level: 'Intermediate', durationMinutes: 60, creditCost: 3,
@@ -282,7 +282,7 @@ export function buildDemoState(): AppState {
       ],
     },
     {
-      id: 'off-more-4', mentorId: 'm2', mentorName: 'Dr. Maya Patel',
+      id: 'off-more-4', mentorId: 'm2', mentorName: 'Dr. Ananya Iyer',
       mentorAvatar: members[1].avatar,
       title: 'UX Research Methods: User Interviews & Affinity Mapping',
       category: 'Design', level: 'Beginner', durationMinutes: 45, creditCost: 2,
