@@ -1,246 +1,308 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { Booking, Member } from '../types';
 import { store } from '../services/store';
-import {
-  Calendar,
-  Clock,
-  Star,
-  XCircle,
-  CheckCircle2
-} from 'lucide-react';
+import { Calendar, Star, XCircle, CheckCircle2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 interface SessionsViewProps {
   bookings: Booking[];
   currentMember: Member;
   onRefresh: () => void;
+  showToast?: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
-export const SessionsView: React.FC<SessionsViewProps> = ({
-  bookings,
-  currentMember,
-  onRefresh
-}) => {
+type SessionsTab = Booking['status'];
+
+const TABS: Array<{ key: SessionsTab; label: string }> = [
+  { key: 'Booked', label: 'Upcoming' },
+  { key: 'Completed', label: 'Completed' },
+  { key: 'Cancelled', label: 'Cancelled' },
+];
+
+const statusBadge = (status: Booking['status']) => {
+  switch (status) {
+    case 'Booked': return 'bg-blue-50 text-blue-700 border-blue-200';
+    case 'Completed': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    case 'Cancelled': return 'bg-red-50 text-red-700 border-red-200';
+  }
+};
+
+export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMember, onRefresh, showToast }) => {
+  const [tab, setTab] = useState<SessionsTab>('Booked');
   const [ratingModalBookingId, setRatingModalBookingId] = useState<string | null>(null);
   const [ratingScore, setRatingScore] = useState<number>(5);
+  const [hoverScore, setHoverScore] = useState<number>(0);
   const [reviewComment, setReviewComment] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
 
-  const memberBookings = bookings.filter(b => b.learnerId === currentMember.id);
+  const [now] = useState(() => Date.now());
 
-  const handleCancel = (bookingId: string, startTime: string, creditCost: number) => {
-    const nowTime = new Date().getTime();
-    const startTimestamp = new Date(startTime).getTime();
-    const hoursUntilStart = (startTimestamp - nowTime) / (1000 * 60 * 60);
+  const memberBookings = useMemo(
+    () => bookings.filter(b => b.learnerId === currentMember.id),
+    [bookings, currentMember.id]
+  );
 
-    const refundMsg = hoursUntilStart >= 2
-      ? `You will receive a 100% full refund (${creditCost} credits) since there are more than 2 hours remaining.`
-      : `Since there are less than 2 hours remaining, you will receive a 50% refund (${Math.floor(creditCost * 0.5)} credits).`;
+  const counts = useMemo(() => ({
+    Booked: memberBookings.filter(b => b.status === 'Booked').length,
+    Completed: memberBookings.filter(b => b.status === 'Completed').length,
+    Cancelled: memberBookings.filter(b => b.status === 'Cancelled').length,
+  }), [memberBookings]);
 
-    if (window.confirm(`Are you sure you want to cancel this booking?\n\n${refundMsg}`)) {
-      const res = store.cancelSession(bookingId);
-      if (res.success) {
-        onRefresh();
-      } else {
-        alert(res.error);
-      }
+  const visible = useMemo(() => memberBookings
+    .filter(b => b.status === tab)
+    .sort((a, b) => {
+      const diff = new Date(a.startTime).getTime() - new Date(b.startTime).getTime();
+      // Upcoming reads soonest-first; history reads most-recent-first
+      return tab === 'Booked' ? diff : -diff;
+    }), [memberBookings, tab]);
+
+  const refundPreview = (booking: Booking) => {
+    const hours = (new Date(booking.startTime).getTime() - now) / 3_600_000;
+    return hours >= 2
+      ? { pct: 100, amount: booking.creditCost }
+      : { pct: 50, amount: Math.floor(booking.creditCost * 0.5) };
+  };
+
+  const handleCancel = (booking: Booking) => {
+    const { pct, amount } = refundPreview(booking);
+    const ok = window.confirm(
+      `Cancel "${booking.title}"?\n\nYou will receive a ${pct}% refund (${amount} credits). ` +
+      `The slot reopens for other learners immediately.`
+    );
+    if (!ok) return;
+    const res = store.cancelSession(booking.id);
+    if (res.success) {
+      onRefresh();
+      showToast?.(`Session cancelled — ${amount} credits refunded.`, 'success');
+    } else {
+      showToast?.(res.error ?? 'Failed to cancel session.', 'error');
     }
   };
 
+  const openRating = (bookingId: string) => {
+    setRatingModalBookingId(bookingId);
+    setRatingScore(5);
+    setHoverScore(0);
+    setReviewComment('');
+    setError(null);
+  };
+
   const handleRateSubmit = (bookingId: string) => {
-    const res = store.rateSession(bookingId, ratingScore, reviewComment);
+    const res = store.rateSession(bookingId, ratingScore, reviewComment.trim() || undefined);
     if (res.success) {
-      confetti({ particleCount: 100, spread: 60, origin: { y: 0.6 } });
+      confetti({ particleCount: 100, spread: 60, origin: { y: 0.6 }, colors: ['#4f46e5', '#7c3aed', '#f59e0b'] });
       setRatingModalBookingId(null);
       setReviewComment('');
       onRefresh();
+      showToast?.('Thanks — your rating was recorded.', 'success');
     } else {
       setError(res.error || 'Failed to submit rating.');
     }
   };
 
-  const formatDate = (isoString: string) => {
-    const d = new Date(isoString);
-    return {
-      date: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
-      time: d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
-    };
-  };
+  const formatWhen = (iso: string) => new Date(iso).toLocaleString('en-US', {
+    weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+  });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-
-      {/* Header Banner */}
-      <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-8 border border-indigo-500/30 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-indigo-400 text-xs font-bold uppercase tracking-wider">
-            <Calendar className="w-4 h-4 text-cyan-400" />
-            Learner Desk
-          </div>
-          <h1 className="text-3xl font-black text-white">My Booked Sessions</h1>
-          <p className="text-slate-400 text-sm">Track your scheduled learning sessions, manage cancellations, and leave reviews.</p>
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-primary-t font-extrabold text-xl">Your learning sessions</h2>
+          <p className="text-muted-t text-sm mt-0.5">
+            {counts.Booked} upcoming • {counts.Completed} completed • refunds are ≥2h for 100%, under 2h for 50%
+          </p>
         </div>
-        <div className="px-4 py-2 rounded-2xl bg-slate-900/80 border border-slate-800 text-cyan-400 font-bold text-sm">
-          {memberBookings.filter(b => b.status === 'Booked').length} Active Bookings
-        </div>
+        <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-indigo-soft text-indigo-t border border-indigo-200">
+          Max 3 active bookings
+        </span>
       </div>
 
-      {/* Bookings List */}
-      <div className="space-y-4">
-        {memberBookings.length > 0 ? (
-          memberBookings.map(booking => {
-            const { date, time } = formatDate(booking.startTime);
+      {/* Tabs */}
+      <div className="flex items-center gap-2" role="tablist" aria-label="Session status">
+        {TABS.map(t => {
+          const active = tab === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(t.key)}
+              className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors border ${
+                active
+                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-transparent shadow-sm'
+                  : 'bg-surface text-secondary-t border-token hover:text-primary-t hover:border-[var(--border-strong)]'
+              }`}
+            >
+              {t.label}
+              <span className={`ml-2 text-[0.7rem] px-1.5 py-0.5 rounded-full ${active ? 'bg-white/25 text-white' : 'bg-subtle text-muted-t'}`}>
+                {counts[t.key]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* List */}
+      {visible.length > 0 ? (
+        <div className="space-y-3">
+          {visible.map(booking => {
             const isBooked = booking.status === 'Booked';
             const isCompleted = booking.status === 'Completed';
-
+            const refund = isBooked ? refundPreview(booking) : null;
             return (
-              <div
+              <article
                 key={booking.id}
-                className="bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 group hover:border-indigo-500/40 transition-all"
+                className="bg-surface border border-token rounded-2xl p-5 shadow-token-sm hover:shadow-token-md transition-shadow flex flex-col md:flex-row md:items-center justify-between gap-4"
               >
-                <div className="space-y-3 flex-1">
-
-                  {/* Status Badge & ID */}
-                  <div className="flex items-center gap-3">
-                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${
-                      isBooked ? 'bg-indigo-950/80 text-indigo-300 border border-indigo-500/30' :
-                      isCompleted ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-500/30' :
-                      'bg-red-950/80 text-red-300 border border-red-500/30'
-                    }`}>
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`text-[0.7rem] font-bold px-2.5 py-1 rounded-full border ${statusBadge(booking.status)}`}>
                       {booking.status}
                     </span>
-                    <span className="text-xs text-slate-500 font-mono">ID: {booking.id}</span>
+                    <span className="text-[11px] font-mono text-muted-t truncate">{booking.id}</span>
+                    {isBooked && refund && (
+                      <span className="text-[11px] font-bold text-cyan-700 bg-cyan-50 border border-cyan-200 px-2 py-0.5 rounded-full">
+                        Cancel now: {refund.pct}% refund ({refund.amount} cr)
+                      </span>
+                    )}
                   </div>
 
-                  {/* Title */}
-                  <h3 className="text-lg font-bold text-white group-hover:text-cyan-300 transition-colors">
-                    {booking.title}
-                  </h3>
-
-                  {/* Date, Time, Cost */}
-                  <div className="flex flex-wrap items-center gap-6 text-xs text-slate-400">
-                    <span className="flex items-center gap-1.5 font-semibold text-slate-200">
-                      <Calendar className="w-4 h-4 text-indigo-400" />
-                      {date} at {time}
+                  <h3 className="text-primary-t font-bold text-base mt-2 truncate">{booking.title}</h3>
+                  <p className="text-muted-t text-sm mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar className="w-4 h-4 text-indigo-500" />
+                      {formatWhen(booking.startTime)}
                     </span>
-                    <span className="flex items-center gap-1.5 text-cyan-400 font-bold">
-                      <Clock className="w-4 h-4" />
-                      {booking.creditCost} Credits
-                    </span>
-                  </div>
+                    <span className="font-bold text-indigo-t">{booking.creditCost} credits</span>
+                  </p>
 
-                  {/* Review info if rated */}
-                  {booking.rating && (
-                    <div className="flex items-center gap-2 pt-2">
-                      <div className="flex items-center gap-1 text-amber-400">
-                        {Array.from({ length: booking.rating }).map((_, i) => (
-                          <Star key={i} className="w-3.5 h-3.5 fill-amber-400" />
+                  {booking.rating ? (
+                    <div className="flex flex-wrap items-center gap-2 pt-2.5">
+                      <span className="flex items-center gap-0.5" aria-label={`Rated ${booking.rating} of 5`}>
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star key={i} className={`w-3.5 h-3.5 ${i < (booking.rating ?? 0) ? 'text-amber-400 fill-amber-400' : 'text-[var(--border-strong)]'}`} />
                         ))}
-                      </div>
+                      </span>
                       {booking.reviewComment && (
-                        <p className="text-xs text-slate-400 italic">&ldquo;{booking.reviewComment}&rdquo;</p>
+                        <p className="text-xs text-secondary-t italic">&ldquo;{booking.reviewComment}&rdquo;</p>
                       )}
                     </div>
-                  )}
-
+                  ) : null}
                 </div>
 
-                {/* Actions */}
-                <div className="flex items-center gap-3 w-full md:w-auto justify-end pt-4 md:pt-0 border-t md:border-t-0 border-slate-800">
+                <div className="flex items-center gap-2 shrink-0">
                   {isBooked && (
                     <button
-                      onClick={() => handleCancel(booking.id, booking.startTime, booking.creditCost)}
-                      className="px-4 py-2.5 rounded-xl bg-red-950/40 hover:bg-red-900/60 border border-red-500/30 text-red-300 text-xs font-bold transition-all flex items-center gap-2"
+                      type="button"
+                      onClick={() => handleCancel(booking)}
+                      className="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold transition-colors inline-flex items-center gap-1.5"
                     >
                       <XCircle className="w-4 h-4" />
-                      Cancel Session
+                      Cancel session
                     </button>
                   )}
-
                   {isCompleted && !booking.rating && (
                     <button
-                      onClick={() => setRatingModalBookingId(booking.id)}
-                      className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold transition-all shadow-md shadow-indigo-600/30 flex items-center gap-2 hover:scale-105"
+                      type="button"
+                      onClick={() => openRating(booking.id)}
+                      className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold shadow-sm hover:shadow-md transition-shadow inline-flex items-center gap-1.5"
                     >
                       <Star className="w-4 h-4 fill-white" />
-                      Rate Session
+                      Rate session
                     </button>
                   )}
-
                   {isCompleted && booking.rating && (
-                    <span className="text-xs text-emerald-400 font-semibold flex items-center gap-1">
+                    <span className="text-xs text-emerald-600 font-bold inline-flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4" /> Reviewed
                     </span>
                   )}
                 </div>
-
-              </div>
+              </article>
             );
-          })
-        ) : (
-          <div className="text-center py-20 bg-slate-900/40 border border-slate-800 rounded-3xl space-y-4">
-            <Calendar className="w-12 h-12 text-slate-600 mx-auto" />
-            <h3 className="text-lg font-bold text-white">No bookings yet</h3>
-            <p className="text-slate-400 text-sm max-w-md mx-auto">
-              Explore the marketplace and book your first micro-learning session with a community mentor.
-            </p>
-          </div>
-        )}
-      </div>
+          })}
+        </div>
+      ) : (
+        <div className="bg-surface border border-token rounded-2xl p-10 text-center shadow-token-sm">
+          <Calendar className="w-10 h-10 text-muted-t mx-auto mb-3" />
+          <h3 className="text-primary-t font-bold">
+            {tab === 'Booked' ? 'No upcoming sessions' : tab === 'Completed' ? 'No completed sessions yet' : 'Nothing cancelled'}
+          </h3>
+          <p className="text-muted-t text-sm mt-1 max-w-sm mx-auto">
+            {tab === 'Booked'
+              ? 'Book a session from the marketplace and it will appear here with its exact time and refund window.'
+              : 'Sessions you finish (and rate) will show up here.'}
+          </p>
+        </div>
+      )}
 
-      {/* Rating & Review Modal */}
+      {/* Rating modal */}
       {ratingModalBookingId && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 max-w-md w-full space-y-6 shadow-2xl">
-            <div className="space-y-2">
-              <h3 className="text-2xl font-black text-white">Rate Your Session</h3>
-              <p className="text-slate-400 text-xs">Your review helps mentors build reputation and improves community quality.</p>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="rate-title">
+          <div className="modal-in bg-surface border border-token rounded-2xl p-7 max-w-md w-full shadow-xl space-y-5">
+            <div>
+              <h3 id="rate-title" className="text-primary-t font-extrabold text-xl">Rate your session</h3>
+              <p className="text-muted-t text-sm mt-1">Your rating updates the offer&apos;s public average immediately. One rating per session.</p>
             </div>
 
-            {/* Stars selection */}
-            <div className="flex items-center justify-center gap-2 py-4">
-              {[1, 2, 3, 4, 5].map(star => (
-                <button
-                  key={star}
-                  onClick={() => setRatingScore(star)}
-                  className="p-1 focus:outline-none transition-transform hover:scale-110"
-                >
-                  <Star className={`w-8 h-8 ${star <= ratingScore ? 'text-amber-400 fill-amber-400' : 'text-slate-700'}`} />
-                </button>
-              ))}
+            <div className="flex items-center justify-center gap-1.5 py-2" role="radiogroup" aria-label="Star rating">
+              {[1, 2, 3, 4, 5].map(star => {
+                const filled = star <= (hoverScore || ratingScore);
+                return (
+                  <button
+                    key={star}
+                    type="button"
+                    role="radio"
+                    aria-checked={ratingScore === star}
+                    aria-label={`${star} star${star === 1 ? '' : 's'}`}
+                    onClick={() => setRatingScore(star)}
+                    onMouseEnter={() => setHoverScore(star)}
+                    onMouseLeave={() => setHoverScore(0)}
+                    className="p-1 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 rounded-lg transition-transform hover:scale-110"
+                  >
+                    <Star className={`w-9 h-9 ${filled ? 'text-amber-400 fill-amber-400' : 'text-[var(--border-strong)]'}`} />
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-300">Review Comment (Optional)</label>
+            <div className="space-y-1.5">
+              <label htmlFor="review-comment" className="text-xs font-bold text-secondary-t">Review comment (optional)</label>
               <textarea
+                id="review-comment"
                 rows={3}
                 value={reviewComment}
                 onChange={e => setReviewComment(e.target.value)}
-                placeholder="Share what you learned or how the mentor helped..."
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500"
+                placeholder="What did you learn, and how did the mentor help?"
+                className="w-full bg-subtle border border-token rounded-xl p-3 text-sm text-primary-t placeholder:text-muted-t focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-400 resize-none"
               />
             </div>
 
-            {error && <p className="text-xs text-red-400">{error}</p>}
+            {error && (
+              <p className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert">{error}</p>
+            )}
 
-            <div className="flex items-center gap-3 pt-2">
+            <div className="flex items-center gap-3">
               <button
+                type="button"
                 onClick={() => setRatingModalBookingId(null)}
-                className="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm transition-colors"
+                className="flex-1 py-2.5 rounded-xl bg-subtle border border-token text-secondary-t font-bold text-sm hover:text-primary-t transition-colors"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={() => handleRateSubmit(ratingModalBookingId)}
-                className="flex-1 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold text-sm transition-all shadow-lg shadow-indigo-600/30"
+                className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold text-sm shadow-sm hover:shadow-md transition-shadow"
               >
-                Submit Review
+                Submit review
               </button>
             </div>
           </div>
         </div>
       )}
-
     </div>
   );
 };

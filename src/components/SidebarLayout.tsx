@@ -1,0 +1,281 @@
+import React, { useEffect, useState } from 'react';
+import type { ActiveTab, Member } from '../types';
+import { store } from '../services/store';
+import { Home, Search, Wallet, Calendar, PenSquare, RotateCcw, Sun, Moon, Zap, X, CheckCircle2, Info, AlertTriangle } from 'lucide-react';
+
+interface SidebarLayoutProps {
+  activeTab: ActiveTab;
+  setActiveTab: (tab: ActiveTab) => void;
+  currentMember: Member;
+  allMembers: Member[];
+  onRefresh: () => void;
+  children: React.ReactNode;
+  offersCount: number;
+  walletBalance: number;
+  activeSessionsCount: number;
+  mentorOffersCount: number;
+  toast?: { id: string; message: string; type: 'success' | 'error' | 'info' } | null;
+  onClearToast?: () => void;
+}
+
+export const VIEW_META: Record<ActiveTab, { title: string; subtitle: string }> = {
+  dashboard:   { title: 'Overview & Home', subtitle: 'Teach What You Know. Learn What You Love.' },
+  marketplace: { title: 'Skill Marketplace', subtitle: 'Browse peer offers, filter by skill level, and book open slots.' },
+  wallet:      { title: 'Credit Wallet', subtitle: 'Track earnings, bookings, refunds, and ledger integrity.' },
+  sessions:    { title: 'My Sessions', subtitle: 'Manage upcoming, completed, and cancelled learning sessions.' },
+  mentor:      { title: 'Mentor Desk', subtitle: 'Publish skill offers and mark started sessions completed.' },
+};
+
+export const themeStorage = {
+  get(): 'light' | 'dark' {
+    try { return localStorage.getItem('skillswap_theme') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; }
+  },
+  set(t: 'light' | 'dark') {
+    try { localStorage.setItem('skillswap_theme', t); } catch { /* ignore */ }
+  },
+};
+
+export const getInitials = (name: string) =>
+  name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
+
+const AVATAR_GRADIENTS: Record<string, string> = {
+  m1: 'linear-gradient(135deg, #4f46e5, #7c3aed)',
+  m2: 'linear-gradient(135deg, #0ea5e9, #6366f1)',
+  m3: 'linear-gradient(135deg, #059669, #0891b2)',
+  m4: 'linear-gradient(135deg, #d97706, #e11d48)',
+};
+export const avatarGradientFor = (id: string) => AVATAR_GRADIENTS[id] ?? 'linear-gradient(135deg, #4f46e5, #7c3aed)';
+
+const NAV: Array<{ tab: ActiveTab; label: string; icon: React.ReactNode; mobileLabel: string }> = [
+  { tab: 'dashboard', label: 'Overview & Home', icon: <Home className="w-[18px] h-[18px]" />, mobileLabel: 'Home' },
+  { tab: 'marketplace', label: 'Skill Marketplace', icon: <Search className="w-[18px] h-[18px]" />, mobileLabel: 'Market' },
+  { tab: 'wallet', label: 'Credit Wallet', icon: <Wallet className="w-[18px] h-[18px]" />, mobileLabel: 'Wallet' },
+  { tab: 'sessions', label: 'My Sessions', icon: <Calendar className="w-[18px] h-[18px]" />, mobileLabel: 'Sessions' },
+  { tab: 'mentor', label: 'Mentor Desk', icon: <PenSquare className="w-[18px] h-[18px]" />, mobileLabel: 'Mentor' },
+];
+
+export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
+  activeTab, setActiveTab, currentMember, allMembers, onRefresh, children,
+  offersCount, walletBalance, activeSessionsCount, mentorOffersCount,
+  toast, onClearToast,
+}) => {
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => themeStorage.get());
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    themeStorage.set(theme);
+  }, [theme]);
+
+  const handleMemberChange = (id: string) => {
+    store.setCurrentMember(id);
+    onRefresh();
+    setMobileOpen(false);
+  };
+
+  const handleReset = () => {
+    if (window.confirm('Reset all demo data to the original state? Your roll number is kept. This cannot be undone.')) {
+      store.resetData();
+      onRefresh();
+    }
+  };
+
+  const badgeFor = (tab: ActiveTab) => {
+    switch (tab) {
+      case 'marketplace': return { text: String(offersCount), accent: false };
+      case 'wallet': return { text: `${walletBalance} cr`, accent: true };
+      case 'sessions': return { text: String(activeSessionsCount), accent: false };
+      case 'mentor': return { text: String(mentorOffersCount), accent: false };
+      default: return null;
+    }
+  };
+
+  const meta = VIEW_META[activeTab];
+
+  return (
+    <div className="min-h-screen bg-app flex">
+      {/* Mobile backdrop */}
+      {mobileOpen && (
+        <button aria-label="Close menu" className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setMobileOpen(false)} />
+      )}
+
+      {/* ============ SIDEBAR ============ */}
+      <aside
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-[268px] shrink-0 bg-surface border-r border-token flex flex-col transition-transform duration-200 ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
+        aria-label="Main Navigation"
+      >
+        {/* Brand */}
+        <div className="flex items-center justify-between px-5 py-5 border-b border-token">
+          <button className="flex items-center gap-3 text-left" onClick={() => { setActiveTab('dashboard'); setMobileOpen(false); }}>
+            <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white inline-flex items-center justify-center shadow-md shadow-indigo-600/25 shrink-0">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M17 3l4 4-4 4" /><path d="M3 11V9a4 4 0 0 1 4-4h14" /><path d="M7 21l-4-4 4-4" /><path d="M21 13v2a4 4 0 0 1-4 4H3" />
+              </svg>
+            </span>
+            <span className="flex flex-col">
+              <strong className="text-[1.08rem] font-extrabold tracking-tight text-primary-t leading-tight">SkillSwap</strong>
+              <small className="text-[0.72rem] text-muted-t font-medium">Peer Time-Credit Network</small>
+            </span>
+          </button>
+          <button type="button" className="lg:hidden" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)}>
+            <X className="w-5 h-5 text-muted-t" />
+          </button>
+        </div>
+
+        {/* Nav */}
+        <nav className="flex-1 overflow-y-auto px-3.5 py-4 flex flex-col gap-1.5" aria-label="Primary">
+          {NAV.map(item => {
+            const badge = badgeFor(item.tab);
+            const active = activeTab === item.tab;
+            return (
+              <button
+                key={item.tab}
+                type="button"
+                onClick={() => { setActiveTab(item.tab); setMobileOpen(false); }}
+                aria-current={active ? 'page' : undefined}
+                className={`w-full flex items-center gap-3 px-3.5 py-[11px] rounded-xl text-[0.92rem] text-left transition-colors border ${
+                  active
+                    ? 'bg-gradient-to-r from-[#eef2ff] to-[#f5f3ff] text-indigo-700 font-semibold border-indigo-500/20 shadow-sm'
+                    : 'text-secondary-t font-medium border-transparent hover:bg-subtle hover:text-primary-t'
+                }`}
+              >
+                <span className="inline-flex shrink-0">{item.icon}</span>
+                <span>{item.label}</span>
+                {badge && (
+                  <span className={`ml-auto text-[0.74rem] font-semibold px-2 py-0.5 rounded-full ${badge.accent ? 'bg-indigo-soft text-indigo-t' : 'bg-subtle text-secondary-t'}`}>
+                    {badge.text}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Footer */}
+        <div className="p-4 border-t border-token flex flex-col gap-2.5">
+          <div className="bg-subtle border border-token rounded-lg px-3 py-2.5 flex flex-col gap-0.5">
+            <span className="text-[0.7rem] uppercase tracking-wide text-muted-t font-semibold">Student Roll No.</span>
+            <strong className="text-[0.88rem] text-indigo-t font-bold break-all">260101002666</strong>
+          </div>
+          <button
+            type="button"
+            onClick={handleReset}
+            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold text-secondary-t border border-transparent hover:bg-subtle hover:text-primary-t transition-colors"
+          >
+            <RotateCcw className="w-[15px] h-[15px]" />
+            Reset Demo Data
+          </button>
+        </div>
+      </aside>
+
+      {/* ============ MAIN AREA ============ */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="sticky top-0 z-30 h-[74px] bg-surface/90 backdrop-blur-md border-b border-token px-5 lg:px-7 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button type="button" className="lg:hidden shrink-0" aria-label="Open navigation menu" onClick={() => setMobileOpen(true)}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="text-secondary-t"><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="18" x2="21" y2="18" /></svg>
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-lg font-extrabold text-primary-t truncate leading-tight">{meta.title}</h1>
+              <p className="text-xs text-muted-t truncate hidden sm:block">{meta.subtitle}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setTheme(t => (t === 'dark' ? 'light' : 'dark'))}
+              aria-pressed={theme === 'dark'}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="w-10 h-10 rounded-xl bg-subtle border border-token flex items-center justify-center text-secondary-t hover:text-primary-t transition-colors"
+            >
+              {theme === 'dark' ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('wallet')}
+              title="View Credit Wallet"
+              className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-sm font-bold shadow-sm hover:shadow-md transition-shadow"
+            >
+              <Zap className="w-4 h-4" />
+              {walletBalance} {walletBalance === 1 ? 'Credit' : 'Credits'}
+            </button>
+
+            <div className="flex items-center gap-2 bg-subtle border border-token rounded-full pl-1 pr-2.5 py-1">
+              <span
+                aria-hidden="true"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[0.72rem] font-bold shrink-0"
+                style={{ background: avatarGradientFor(currentMember.id) }}
+              >
+                {getInitials(currentMember.name)}
+              </span>
+              <div className="relative hidden md:flex items-center">
+                <label htmlFor="member-switcher" className="sr-only">Active Demo Member</label>
+                <select
+                  id="member-switcher"
+                  className="member-select"
+                  aria-label="Switch Demo Member"
+                  value={currentMember.id}
+                  onChange={e => handleMemberChange(e.target.value)}
+                >
+                  {allMembers.map(m => (
+                    <option key={m.id} value={m.id}>{m.name} ({m.credits} cr)</option>
+                  ))}
+                </select>
+                <svg className="pointer-events-none absolute right-0.5 w-3.5 h-3.5 text-muted-t" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="6 9 12 15 18 9" /></svg>
+              </div>
+              <span className="md:hidden text-xs font-bold text-primary-t max-w-[110px] truncate">{currentMember.name} ({currentMember.credits} cr)</span>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 px-5 lg:px-8 py-6 lg:py-8 pb-28 lg:pb-10 w-full max-w-[1400px] mx-auto" tabIndex={-1}>
+          {children}
+        </main>
+      </div>
+
+      {/* ============ MOBILE BOTTOM NAV ============ */}
+      <nav className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-surface border-t border-token" aria-label="Quick Navigation">
+        <div className="grid grid-cols-5">
+          {NAV.map(item => {
+            const active = activeTab === item.tab;
+            return (
+              <button
+                key={item.tab}
+                type="button"
+                onClick={() => { setActiveTab(item.tab); setMobileOpen(false); }}
+                aria-current={active ? 'page' : undefined}
+                className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold ${active ? 'text-indigo-t' : 'text-muted-t'}`}
+              >
+                {item.icon}
+                <span>{item.mobileLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* ============ TOAST ============ */}
+      {toast && (
+        <div className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-[60] max-w-sm toast-in" role="status" aria-live="polite">
+          <div className={`flex items-start gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${
+            toast.type === 'success' ? 'bg-emerald-50 text-emerald-900 border-emerald-200' :
+            toast.type === 'error' ? 'bg-red-50 text-red-900 border-red-200' :
+            'bg-blue-50 text-blue-900 border-blue-200'
+          }`}>
+            {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" /> :
+             toast.type === 'error' ? <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" /> :
+             <Info className="w-4 h-4 mt-0.5 shrink-0" />}
+            <span className="flex-1">{toast.message}</span>
+            {onClearToast && (
+              <button type="button" aria-label="Dismiss notification" onClick={onClearToast} className="shrink-0 opacity-60 hover:opacity-100">
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,17 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { SkillOffer, Member } from '../types';
 import { store } from '../services/store';
-import {
-  X,
-  Clock,
-  Coins,
-  Star,
-  Calendar,
-  Info,
-  ShieldCheck,
-  CheckCircle2,
-  AlertTriangle
-} from 'lucide-react';
+import { X, Star, Calendar, Info, ShieldCheck, CheckCircle2, AlertTriangle, Clock, Coins } from 'lucide-react';
+import { avatarGradientFor, getInitials } from './SidebarLayout';
 import confetti from 'canvas-confetti';
 
 interface OfferDetailModalProps {
@@ -21,271 +12,278 @@ interface OfferDetailModalProps {
   onSuccess: () => void;
 }
 
+const levelBadge = (level: SkillOffer['level']) => {
+  switch (level) {
+    case 'Beginner': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    case 'Intermediate': return 'bg-indigo-soft text-indigo-t border-indigo-200';
+    case 'Advanced': return 'bg-violet-50 text-violet-700 border-violet-200';
+  }
+};
+
 export const OfferDetailModal: React.FC<OfferDetailModalProps> = ({
   offer,
   currentMember,
   onClose,
-  onSuccess
+  onSuccess,
 }) => {
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
   const [isBooking, setIsBooking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bookingSuccess, setBookingSuccess] = useState(false);
 
-  const availableSlots = offer.slots.filter(s => !s.isBooked);
+  const [now] = useState(() => Date.now());
+
+  // Only future, unbooked slots can be chosen
+  const availableSlots = useMemo(
+    () => offer.slots
+      .filter(s => !s.isBooked && new Date(s.startTime).getTime() >= now)
+      .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime()),
+    [offer.slots, now]
+  );
+
   const isOwnOffer = offer.mentorId === currentMember.id;
   const canAfford = currentMember.credits >= offer.creditCost;
+  const selectedSlot = availableSlots.find(s => s.id === selectedSlotId) ?? null;
 
   const handleBook = () => {
     if (!selectedSlotId) {
       setError('Please select a time slot to continue.');
       return;
     }
-
     setIsBooking(true);
     setError(null);
 
-    // Simulate network delay for UX
-    setTimeout(() => {
+    window.setTimeout(() => {
       const result = store.bookSession(offer.id, selectedSlotId);
-
       if (result.success) {
         setBookingSuccess(true);
         confetti({
           particleCount: 150,
           spread: 70,
           origin: { y: 0.6 },
-          colors: ['#6366f1', '#a855f7', '#22d3ee']
+          colors: ['#4f46e5', '#7c3aed', '#f59e0b'],
         });
-        setTimeout(() => {
+        window.setTimeout(() => {
           onSuccess();
           onClose();
-        }, 2500);
+        }, 2200);
       } else {
         setError(result.error || 'Failed to book session.');
       }
       setIsBooking(false);
-    }, 800);
+    }, 600);
   };
 
-  const formatDate = (isoString: string) => {
-    const d = new Date(isoString);
+  const formatSlot = (iso: string) => {
+    const d = new Date(iso);
     return {
       day: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
-      time: d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+      time: d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
     };
   };
 
   if (bookingSuccess) {
     return (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
-        <div className="bg-slate-900 border border-indigo-500/50 rounded-3xl p-10 max-w-sm w-full text-center space-y-6 shadow-2xl">
-          <div className="w-20 h-20 rounded-full bg-emerald-500/20 flex items-center justify-center mx-auto border border-emerald-500/50">
-            <CheckCircle2 className="w-10 h-10 text-emerald-400" />
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-label="Booking confirmed">
+        <div className="modal-in bg-surface border border-emerald-200 rounded-2xl p-9 max-w-sm w-full text-center shadow-xl">
+          <div className="w-[72px] h-[72px] rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-9 h-9 text-emerald-600" />
           </div>
-          <div className="space-y-2">
-            <h3 className="text-2xl font-black text-white">Booking Confirmed!</h3>
-            <p className="text-slate-400 text-sm">
-              Your session for <span className="text-white font-bold">{offer.title}</span> is scheduled.
-            </p>
-          </div>
-          <div className="pt-4">
-            <div className="text-xs text-indigo-400 animate-pulse font-semibold">Redirecting to My Sessions...</div>
-          </div>
+          <h3 className="text-primary-t font-extrabold text-xl mt-5">Booking confirmed</h3>
+          <p className="text-secondary-t text-sm mt-1.5 leading-relaxed">
+            <span className="font-bold text-primary-t">{offer.title}</span> is scheduled.
+            {selectedSlot && (
+              <> {formatSlot(selectedSlot.startTime).day} at {formatSlot(selectedSlot.startTime).time}.</>
+            )}
+          </p>
+          <p className="text-muted-t text-xs mt-4">Taking you to My Sessions…</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-300">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col md:flex-row relative">
-
-        {/* Close Button */}
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="offer-title">
+      <div className="modal-in bg-surface border border-token rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden shadow-xl flex flex-col md:flex-row relative">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-xl bg-slate-950/50 border border-slate-800 text-slate-400 hover:text-white transition-all z-10"
+          aria-label="Close"
+          className="absolute top-4 right-4 z-10 p-2 rounded-lg bg-subtle border border-token text-secondary-t hover:text-primary-t transition-colors"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
-        {/* Left: Offer Content */}
-        <div className="flex-1 p-6 sm:p-8 overflow-y-auto border-b md:border-b-0 md:border-r border-slate-800 space-y-8">
-
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-3 py-1 rounded-lg bg-indigo-950/80 border border-indigo-500/30 text-indigo-300 text-xs font-semibold">
+        {/* Left: details */}
+        <div className="flex-1 min-w-0 p-6 sm:p-8 overflow-y-auto space-y-6">
+          <div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[0.7rem] font-bold px-2 py-0.5 rounded-full bg-indigo-soft text-indigo-t border border-indigo-200">
                 {offer.category}
               </span>
-              <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
-                offer.level === 'Beginner' ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-500/30' :
-                offer.level === 'Intermediate' ? 'bg-amber-950/60 text-amber-300 border border-amber-500/30' :
-                'bg-violet-950/60 text-violet-300 border border-violet-500/30'
-              }`}>
+              <span className={`text-[0.7rem] font-bold px-2 py-0.5 rounded-full border ${levelBadge(offer.level)}`}>
                 {offer.level}
               </span>
+              {offer.reviewCount === 0 && (
+                <span className="text-[0.7rem] font-bold px-2 py-0.5 rounded-full bg-subtle text-muted-t border border-token">
+                  New offer
+                </span>
+              )}
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-white leading-tight">{offer.title}</h2>
+            <h2 id="offer-title" className="text-primary-t font-extrabold text-2xl leading-tight mt-3">{offer.title}</h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
             <div className="flex items-center gap-2.5">
-              <img src={offer.mentorAvatar} alt={offer.mentorName} className="w-12 h-12 rounded-2xl object-cover border border-slate-700" />
+              <span
+                aria-hidden="true"
+                className="w-11 h-11 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
+                style={{ background: avatarGradientFor(offer.mentorId) }}
+              >
+                {getInitials(offer.mentorName)}
+              </span>
               <div>
-                <p className="text-sm font-bold text-white">{offer.mentorName}</p>
-                <div className="flex items-center gap-1 text-xs text-amber-400">
-                  <Star className="w-3.5 h-3.5 fill-amber-400" />
-                  <span className="font-bold">{offer.rating}</span>
-                  <span className="text-slate-500">({offer.reviewCount} reviews)</span>
-                </div>
+                <p className="text-sm font-bold text-primary-t">{offer.mentorName}</p>
+                {offer.reviewCount > 0 ? (
+                  <p className="flex items-center gap-1 text-xs text-amber-500 font-bold">
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                    {offer.rating.toFixed(1)}
+                    <span className="text-muted-t font-medium">({offer.reviewCount} reviews)</span>
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-t">No reviews yet</p>
+                )}
               </div>
             </div>
-            <div className="h-8 w-px bg-slate-800 hidden sm:block" />
-            <div className="space-y-1">
-              <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Duration</p>
-              <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-200">
-                <Clock className="w-4 h-4 text-indigo-400" />
-                {offer.durationMinutes} Minutes
+
+            <div className="flex items-center gap-5">
+              <div>
+                <p className="text-[10px] text-muted-t uppercase tracking-widest font-bold">Duration</p>
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-primary-t mt-0.5">
+                  <Clock className="w-4 h-4 text-indigo-500" /> {offer.durationMinutes} minutes
+                </p>
               </div>
-            </div>
-            <div className="h-8 w-px bg-slate-800 hidden sm:block" />
-            <div className="space-y-1">
-              <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Cost</p>
-              <div className="flex items-center gap-1.5 text-sm font-bold text-cyan-400">
-                <Coins className="w-4 h-4" />
-                {offer.creditCost} Credits
+              <div>
+                <p className="text-[10px] text-muted-t uppercase tracking-widest font-bold">Cost</p>
+                <p className="flex items-center gap-1.5 text-sm font-bold text-indigo-t mt-0.5">
+                  <Coins className="w-4 h-4" /> {offer.creditCost} credits
+                </p>
               </div>
             </div>
           </div>
 
-          <div className="space-y-6">
-            <div className="space-y-3">
-              <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                <Info className="w-4 h-4 text-indigo-400" />
-                About this skill
-              </h4>
-              <p className="text-slate-400 text-sm leading-relaxed whitespace-pre-wrap">
-                {offer.description}
-              </p>
-            </div>
+          <div className="space-y-3">
+            <h4 className="text-sm font-bold text-primary-t flex items-center gap-2">
+              <Info className="w-4 h-4 text-indigo-500" /> About this skill
+            </h4>
+            <p className="text-secondary-t text-sm leading-relaxed whitespace-pre-wrap">{offer.description}</p>
+          </div>
 
-            {offer.prerequisites && (
-              <div className="bg-slate-950/50 border border-slate-800 rounded-2xl p-4 space-y-2">
-                <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                  Prerequisites
-                </h4>
-                <p className="text-slate-400 text-sm italic">{offer.prerequisites}</p>
+          {offer.prerequisites && (
+            <div className="bg-subtle border border-token rounded-2xl p-4 space-y-1.5">
+              <h4 className="text-xs font-bold text-primary-t uppercase tracking-wide flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" /> Prerequisites
+              </h4>
+              <p className="text-secondary-t text-sm italic">{offer.prerequisites}</p>
+            </div>
+          )}
+        </div>
+
+        {/* Right: booking panel */}
+        <div className="w-full md:w-[340px] shrink-0 bg-subtle border-t md:border-t-0 md:border-l border-token p-6 flex flex-col">
+          <h4 className="text-sm font-bold text-primary-t flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-indigo-500" /> Available slots
+          </h4>
+
+          <div className="space-y-2.5 mt-4 overflow-y-auto max-h-64 pr-1 flex-1">
+            {availableSlots.length > 0 ? (
+              availableSlots.map(slot => {
+                const selected = selectedSlotId === slot.id;
+                const { day, time } = formatSlot(slot.startTime);
+                return (
+                  <button
+                    key={slot.id}
+                    type="button"
+                    onClick={() => { setSelectedSlotId(slot.id); setError(null); }}
+                    aria-pressed={selected}
+                    className={`w-full p-3.5 rounded-xl border text-left transition-colors ${
+                      selected
+                        ? 'bg-surface border-indigo-500 ring-2 ring-indigo-500/20 shadow-sm'
+                        : 'bg-surface border-token hover:border-[var(--border-strong)]'
+                    }`}
+                  >
+                    <span className="flex items-center justify-between gap-3">
+                      <span>
+                        <span className={`block text-xs font-bold ${selected ? 'text-indigo-t' : 'text-muted-t'}`}>{day}</span>
+                        <span className={`block text-base font-extrabold font-display ${selected ? 'text-primary-t' : 'text-secondary-t'}`}>{time}</span>
+                      </span>
+                      <span className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                        selected ? 'bg-indigo-600 border-indigo-600' : 'border-[var(--border-strong)] bg-surface'
+                      }`}>
+                        {selected && <CheckCircle2 className="w-4 h-4 text-white" />}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })
+            ) : (
+              <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-center">
+                <AlertTriangle className="w-6 h-6 text-red-500 mx-auto mb-2" />
+                <p className="text-xs font-bold text-red-700">All slots booked</p>
+                <p className="text-[11px] text-red-600/80 mt-0.5">Check back later for new availability.</p>
               </div>
             )}
           </div>
-        </div>
 
-        {/* Right: Booking Panel */}
-        <div className="w-full md:w-80 bg-slate-950/40 p-6 sm:p-8 flex flex-col space-y-6">
-          <div className="space-y-4 flex-1">
-            <h4 className="text-sm font-bold text-white flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-indigo-400" />
-              Available Slots
-            </h4>
-
-            <div className="space-y-3 max-h-64 overflow-y-auto pr-2 scrollbar-thin">
-              {availableSlots.length > 0 ? (
-                availableSlots.map(slot => {
-                  const { day, time } = formatDate(slot.startTime);
-                  return (
-                    <button
-                      key={slot.id}
-                      onClick={() => setSelectedSlotId(slot.id)}
-                      className={`w-full p-4 rounded-2xl border text-left transition-all group ${
-                        selectedSlotId === slot.id
-                          ? 'bg-indigo-600/20 border-indigo-500 shadow-lg shadow-indigo-500/10'
-                          : 'bg-slate-900 border-slate-800 hover:border-slate-700'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className={`text-xs font-bold ${selectedSlotId === slot.id ? 'text-indigo-300' : 'text-slate-400'}`}>
-                            {day}
-                          </p>
-                          <p className={`text-base font-black ${selectedSlotId === slot.id ? 'text-white' : 'text-slate-200'}`}>
-                            {time}
-                          </p>
-                        </div>
-                        <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${
-                          selectedSlotId === slot.id ? 'bg-indigo-500 border-indigo-500' : 'border-slate-800 group-hover:border-slate-600'
-                        }`}>
-                          {selectedSlotId === slot.id && <CheckCircle2 className="w-4 h-4 text-white" />}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })
-              ) : (
-                <div className="p-4 rounded-2xl bg-red-950/20 border border-red-500/20 text-center">
-                  <AlertTriangle className="w-6 h-6 text-red-400 mx-auto mb-2" />
-                  <p className="text-xs font-bold text-red-300">All slots booked</p>
-                  <p className="text-[10px] text-red-400/80">Check back later for new availability.</p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-4 pt-6 border-t border-slate-800">
-
+          <div className="pt-5 mt-5 border-t border-token space-y-3">
             {error && (
-              <div className="flex items-start gap-2 p-3 rounded-xl bg-red-950/30 border border-red-500/30 text-red-300 text-xs animate-in slide-in-from-top-2">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
+              <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold" role="alert">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-px" />
                 <span>{error}</span>
               </div>
             )}
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs px-1">
-                <span className="text-slate-500 font-semibold">Your Balance:</span>
-                <span className={`font-bold ${canAfford ? 'text-cyan-400' : 'text-red-400'}`}>
-                  {currentMember.credits} Credits
-                </span>
-              </div>
-              <button
-                disabled={isBooking || isOwnOffer || availableSlots.length === 0 || !canAfford}
-                onClick={handleBook}
-                className={`w-full py-4 rounded-2xl font-black text-sm tracking-wide transition-all shadow-xl flex items-center justify-center gap-2 ${
-                  isBooking ? 'bg-slate-800 text-slate-500 cursor-not-allowed' :
-                  isOwnOffer ? 'bg-indigo-950/40 text-indigo-400 border border-indigo-500/30 cursor-not-allowed' :
-                  !canAfford ? 'bg-red-950/40 text-red-400 border border-red-500/30 cursor-not-allowed' :
-                  'bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-indigo-600/30 hover:-translate-y-0.5 active:translate-y-0'
-                }`}
-              >
-                {isBooking ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
-                    Processing...
-                  </>
-                ) : isOwnOffer ? (
-                  'Cannot book your own offer'
-                ) : !canAfford ? (
-                  'Insufficient Credits'
-                ) : (
-                  <>
-                    Confirm Booking
-                    <ChevronRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
-              <p className="text-[10px] text-center text-slate-500 px-4">
-                Booking immediately deducts {offer.creditCost} credits. Cancellations ≥ 2h before get full refund.
-              </p>
+            <div className="flex items-center justify-between text-xs px-0.5">
+              <span className="text-muted-t font-semibold">Your balance</span>
+              <span className={`font-extrabold ${canAfford ? 'text-indigo-t' : 'text-red-600'}`}>
+                {currentMember.credits} credits
+              </span>
             </div>
+
+            <button
+              type="button"
+              disabled={isBooking || isOwnOffer || availableSlots.length === 0 || !canAfford}
+              onClick={handleBook}
+              className={`w-full py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${
+                isBooking
+                  ? 'bg-subtle text-muted-t cursor-not-allowed border border-token'
+                  : isOwnOffer
+                    ? 'bg-indigo-soft text-indigo-t border border-indigo-200 cursor-not-allowed'
+                    : !canAfford
+                      ? 'bg-red-50 text-red-600 border border-red-200 cursor-not-allowed'
+                      : 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm hover:shadow-md'
+              }`}
+            >
+              {isBooking ? (
+                <>
+                  <span className="w-4 h-4 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
+                  Processing…
+                </>
+              ) : isOwnOffer ? (
+                'Cannot book your own offer'
+              ) : !canAfford ? (
+                'Insufficient credits'
+              ) : (
+                <>Confirm booking • {offer.creditCost} cr</>
+              )}
+            </button>
+
+            <p className="text-[11px] text-center text-muted-t leading-relaxed px-2">
+              Booking deducts {offer.creditCost} credits now. Cancel ≥2h before start for a full refund.
+            </p>
           </div>
         </div>
       </div>
     </div>
   );
 };
-
-const ChevronRight = ({ className }: { className?: string }) => (
-  <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M9 5l7 7-7 7" />
-  </svg>
-);

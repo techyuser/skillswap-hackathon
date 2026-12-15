@@ -318,4 +318,49 @@ export const store = {
     persist();
     return { success: true };
   },
+
+  // Modern Persistence: Export / Import Full Local Database (JSON Backup)
+  exportStateJson(): string {
+    return JSON.stringify(state, null, 2);
+  },
+
+  importStateJson(jsonStr: string): { success: boolean; error?: string } {
+    try {
+      const parsed = JSON.parse(jsonStr);
+      if (!parsed || !Array.isArray(parsed.members) || !Array.isArray(parsed.offers) || !Array.isArray(parsed.bookings) || !Array.isArray(parsed.transactions)) {
+        return { success: false, error: 'Invalid JSON backup structure.' };
+      }
+      state = parsed as AppState;
+      persist();
+      return { success: true };
+    } catch (e) {
+      return { success: false, error: 'Failed to parse JSON backup file.' };
+    }
+  },
+
+  // Modern Persistence: Auto-Save Offer Creation Drafts
+  saveOfferDraft(draft: unknown) {
+    try {
+      localStorage.setItem('skillswap_offer_draft', JSON.stringify(draft));
+    } catch {
+      /* ignore */
+    }
+  },
+
+  loadOfferDraft<T = unknown>(): T | null {
+    try {
+      const saved = localStorage.getItem('skillswap_offer_draft');
+      return saved ? (JSON.parse(saved) as T) : null;
+    } catch {
+      return null;
+    }
+  },
+
+  clearOfferDraft() {
+    try {
+      localStorage.removeItem('skillswap_offer_draft');
+    } catch {
+      /* ignore */
+    }
+  },
 };

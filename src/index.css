@@ -1,28 +1,169 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
+
+/* ============================================================
+   SkillSwap design tokens — light default, dark via [data-theme]
+   Identity: a campus time-credit ledger. Tabular numerals,
+   hairline rules, deep indigo "vault ink" hero. Earned accents
+   only: ledger green #059669, rating amber --amber.
+   ============================================================ */
+:root {
+  --bg-app: #f6f7fb;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eef1f6;
+  --bg-indigo-soft: #eef2ff;
+  --bg-violet-soft: #f5f3ff;
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+
+  --indigo-700: #4338ca;
+  --indigo-600: #4f46e5;
+  --indigo-500: #6366f1;
+  --violet-600: #7c3aed;
+
+  --ledger-green: #059669;
+  --ledger-green-soft: #ecfdf5;
+  --amber: #d97706;
+  --amber-soft: #fffbeb;
+
+  --border-color: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 1px rgba(15, 23, 42, 0.03);
+  --shadow-md: 0 12px 32px -12px rgba(15, 23, 42, 0.14), 0 2px 6px -2px rgba(15, 23, 42, 0.06);
+
+  --sidebar-width: 268px;
+  --topbar-height: 74px;
+
+  --radius-card: 16px;
+  --radius-control: 10px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-app: #0b0b1a;
+  --bg-surface: #14142b;
+  --bg-subtle: #1c1c3a;
+  --bg-indigo-soft: #23245a;
+  --bg-violet-soft: #2a1f55;
+  --text-primary: #f1f2ff;
+  --text-secondary: #d3d6f0;
+  --text-muted: #9aa0c7;
+  --indigo-600: #818cf8;
+  --indigo-700: #a5b4fc;
+  --ledger-green: #34d399;
+  --ledger-green-soft: #0f2e26;
+  --amber: #fbbf24;
+  --amber-soft: #2e2410;
+  --border-color: #262650;
+  --border-strong: #3b3b6e;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+}
 
 @layer base {
   body {
-    background-color: #030712;
-    color: #f8fafc;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv05', 'cv11';
+  }
+  h1, h2, h3, .font-display {
+    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+    letter-spacing: -0.02em;
   }
 }
 
+/* Token utilities (so components can use var-based colors in both themes) */
+.bg-app        { background-color: var(--bg-app); }
+.bg-surface    { background-color: var(--bg-surface); }
+.bg-subtle     { background-color: var(--bg-subtle); }
+.bg-indigo-soft{ background-color: var(--bg-indigo-soft); }
+.bg-violet-soft{ background-color: var(--bg-violet-soft); }
+.text-primary-t   { color: var(--text-primary); }
+.text-secondary-t { color: var(--text-secondary); }
+.text-muted-t     { color: var(--text-muted); }
+.text-indigo-t    { color: var(--indigo-700); }
+.border-token     { border-color: var(--border-color); }
+.shadow-token-sm  { box-shadow: var(--shadow-sm); }
+.shadow-token-md  { box-shadow: var(--shadow-md); }
+.text-green-t     { color: var(--ledger-green); }
+.bg-green-soft    { background-color: var(--ledger-green-soft); }
+
+/* Tabular numerals for every credit figure / ledger amount —
+   the numbers never jitter as balances change. */
+.tnum { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; }
+
+/* Hero aurora gradient (matches reference) */
+.hero-banner {
+  background:
+    radial-gradient(60% 90% at 88% 10%, rgba(167, 139, 250, 0.55) 0%, rgba(167, 139, 250, 0) 60%),
+    radial-gradient(50% 80% at 5% 100%, rgba(56, 189, 238, 0.28) 0%, rgba(56, 189, 238, 0) 60%),
+    linear-gradient(135deg, #1e1b4b 0%, #3730a3 48%, #6d28d9 100%);
+}
+.hero-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse at 80% 20%, #000 0%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse at 80% 20%, #000 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Roll number input focus (reference) */
+.roll-input:focus {
+  outline: none;
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.3);
+}
+
+/* Plain, human hairline focus ring for form controls (mint */
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
+  outline: 2px solid var(--indigo-500);
+  outline-offset: 2px;
+}
+
+/* Select styling for member switcher */
+.member-select {
+  appearance: none;
+  background-color: transparent;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding-right: 18px;
+  cursor: pointer;
+}
+.member-select:focus { outline: none; }
+
 /* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
-::-webkit-scrollbar-track {
-  background: #020617;
+/* Toast slide-in — motion answers the action (a result just happened) */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
+.toast-in { animation: toast-in 0.18s cubic-bezier(0.4, 0, 0.2, 1); }
 
-::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 4px;
+/* Modal fade */
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.99); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
+.modal-in { animation: modal-in 0.18s ease-out; }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+@media (prefers-reduced-motion: reduce) {
+  .toast-in, .modal-in { animation: none; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
