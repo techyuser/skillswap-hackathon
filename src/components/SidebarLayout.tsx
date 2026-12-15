@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { ActiveTab, Member } from '../types';
 import { store } from '../services/store';
-import { useNow } from '../hooks/useNow';
 import { Home, Search, Wallet, Calendar, PenSquare, RotateCcw, Sun, Moon, Zap, X, CheckCircle2, Info, AlertTriangle, Play, Square } from 'lucide-react';
 
 export interface DemoStatus {
@@ -114,7 +113,6 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
   const [rollNumber, setRollNumber] = useState<string>(() => rollStorage.get());
   const [demoStatus, setDemoStatus] = useState<DemoStatus | null>(null);
   const demoRunRef = useRef(0);
-  const demoNow = useNow();
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -184,7 +182,8 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
 
     const firstOpenSlot = (offerId: string) => {
       const offer = store.getState().offers.find(o => o.id === offerId);
-      return offer?.slots.find(s => !s.isBooked && new Date(s.startTime).getTime() > demoNow) ?? null;
+      const currentMs = Date.now();
+      return offer?.slots.find(s => !s.isBooked && new Date(s.startTime).getTime() > currentMs) ?? null;
     };
 
     const waitForRefund = async (bookingId: string) => {
@@ -213,18 +212,20 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
       if (!alive()) return;
       {
         const live = store.getState();
+        const currentMs = Date.now();
         const me = live.members.find(m => m.id === live.currentMemberId)!;
         const bookable = (o: typeof live.offers[number]) =>
           o.mentorId !== me.id && o.creditCost <= me.credits &&
-          o.slots.some(s => !s.isBooked && new Date(s.startTime).getTime() > demoNow);
+          o.slots.some(s => !s.isBooked && new Date(s.startTime).getTime() > currentMs);
         const preferred = live.offers.find(o => o.id === 'off-more-1');
         const target = (preferred && bookable(preferred)) ? preferred : live.offers.find(bookable);
-        const slot = target?.slots.find(s => !s.isBooked && new Date(s.startTime).getTime() > demoNow);
+        const slot = target?.slots.find(s => !s.isBooked && new Date(s.startTime).getTime() > currentMs);
         if (!target || !slot) {
           say(1, 'No bookable offer for this member right now');
           if (!(await beat())) return;
         } else {
           const res = store.bookSession(target.id, slot.id);
+          onRefresh();
           say(1, res.success
             ? `Booked “${target.title}” (−${target.creditCost} cr)`
             : `Booking blocked: ${res.error ?? 'failed'}`);
@@ -232,14 +233,14 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
         }
       }
 
-      // 3 · Insufficient credits (Dr. Meera, 4 cr vs the 5-cr offer)
-      switchTo('m2');
+      // 3 · Insufficient credits (Aarav m1 has 2 cr vs Dr. Ananya Iyer's 5-cr offer)
+      switchTo('m1');
       await goTo('marketplace', 'offer-off-5cr');
       if (!alive()) return;
       {
         const slot = firstOpenSlot('off-5cr');
         const res = slot ? store.bookSession('off-5cr', slot.id) : { success: false, error: 'No open slot left on the 5-cr offer.' };
-        say(2, res.success ? '5-cr booking unexpectedly succeeded' : 'Blocked: insufficient credits');
+        say(2, res.success ? '5-cr booking unexpectedly succeeded' : (res.error ?? 'Blocked: insufficient credits'));
         if (!(await beat())) return;
       }
 
@@ -275,8 +276,9 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
       // 7 · Refunds — manual real clicks (learner must cancel)
       await goTo('sessions', 'booking-bk-demo-b');
       if (!alive()) return;
-      say(5, 'Cancel bk-demo-b on the real button — refund lands live', 'waiting');
+      say(6, 'Cancel bk-demo-b on the real button — refund lands live', 'waiting');
       if (!(await waitForRefund('bk-demo-b'))) return;
+      onRefresh();
       say(6, 'Refund received — slot reopened');
       if (!(await beat())) return;
 
@@ -293,9 +295,10 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
       if (!alive()) return;
       {
         const res = store.completeSession('bk-demo-started');
-        const liam = store.getState().members.find(m => m.id === 'm3');
+        onRefresh();
+        const arjun = store.getState().members.find(m => m.id === 'm3');
         say(7, res.success
-          ? `Completed — Arjun +3 cr (${liam?.credits ?? '?'} cr)`
+          ? `Completed — Arjun +3 cr (${arjun?.credits ?? '?'} cr)`
           : `Completion failed: ${res.error ?? 'unknown'}`);
         if (!(await beat())) return;
       }
@@ -306,6 +309,7 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
       if (!alive()) return;
       {
         const res = store.rateSession('bk-demo-unrated', 5, 'Live demo rating — clear, practical, excellent.');
+        onRefresh();
         say(8, res.success ? 'Rated 5★ — offer average updated' : `Rating failed: ${res.error ?? 'unknown'}`);
         if (!(await beat())) return;
         const again = store.rateSession('bk-demo-unrated', 1, 'Second attempt');
@@ -320,7 +324,7 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
     } catch {
       if (alive()) setDemoStatus({ step: 0, message: 'Demo stopped unexpectedly', kind: 'done' });
     }
-  }, [onRefresh, setActiveTab, demoNow]);
+  }, [onRefresh, setActiveTab]);
 
   const badgeFor = (tab: ActiveTab) => {
     switch (tab) {
