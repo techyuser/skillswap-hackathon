@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Member, SkillOffer, Booking, CreditTransaction, ActiveTab } from '../types';
-import { Star, ArrowRight, Play, Sparkles, ClipboardList, Wallet, CalendarCheck, ShieldCheck, X, CheckCircle2, Clock, User } from 'lucide-react';
+import { Star, ArrowRight, Sparkles, ClipboardList, Wallet, CalendarCheck, ShieldCheck, X, CheckCircle2, Clock, User } from 'lucide-react';
 import { avatarGradientFor, getInitials, rollStorage } from './SidebarLayout';
 import { SkillSwap3DScene } from './SkillSwap3DScene';
 import { useGlassTilt } from '../hooks/useGlassTilt';
@@ -15,7 +15,6 @@ interface DashboardViewProps {
   setActiveTab: (tab: ActiveTab) => void;
   onSelectOffer: (offer: SkillOffer) => void;
   showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
-  onOpenDemo?: () => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -26,7 +25,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   setActiveTab,
   onSelectOffer,
   showToast,
-  onOpenDemo,
 }) => {
   const [now] = useState(() => Date.now());
   const [rollNumber, setRollNumber] = useState<string>(() => rollStorage.get());
@@ -78,15 +76,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const dismissDemoBanner = () => {
     setDemoBannerDismissed(true);
     try { localStorage.setItem('skillswap_demo_banner_dismissed', '1'); } catch { /* ignore */ }
-  };
-
-  const handleLoadDemoAndOpenGuide = () => {
-    if (!isDemoLoaded) store.loadDemoState();
-    if (onOpenDemo) {
-      onOpenDemo();
-    } else {
-      showToast('Demo state loaded — Alex (m1) active, 2 credits.', 'success');
-    }
   };
 
   const handleLoadDemoOnly = () => {
@@ -198,16 +187,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               >
                 Open Mentor Desk
               </button>
-              {onOpenDemo && (
-                <button
-                  type="button"
-                  onClick={handleLoadDemoAndOpenGuide}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold text-sm shadow-lg shadow-amber-500/40 hover:shadow-amber-500/60 transition-all hover:scale-[1.03] inline-flex items-center gap-2 ring-2 ring-white/40"
-                >
-                  <Play className="w-4 h-4 fill-white" />
-                  Launch Problem Statement Demo
-                </button>
-              )}
             </div>
           </div>
 
@@ -241,7 +220,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </section>
 
       {/* ================= PROBLEM STATEMENT DEMO BANNER ================= */}
-      {onOpenDemo && !demoBannerDismissed && (
+      {!demoBannerDismissed && (
         <section aria-label="Evaluator demo" className="relative overflow-hidden rounded-3xl border border-amber-500/30 bg-gradient-to-r from-amber-500/[0.08] via-orange-500/[0.06] to-transparent dark:from-amber-500/[0.14] dark:via-orange-500/[0.10] dark:to-transparent backdrop-blur-xl shadow-[0_24px_48px_-16px_rgba(245,158,11,0.22)] p-6 md:p-8">
           <div className="absolute top-0 right-0 w-64 h-64 bg-amber-400/20 rounded-full blur-3xl pointer-events-none" aria-hidden="true" />
           <button type="button" onClick={dismissDemoBanner} aria-label="Dismiss evaluator demo banner" className="press absolute top-3 right-3 z-20 w-8 h-8 rounded-full glass-well flex items-center justify-center text-secondary-t hover:text-primary-t">
@@ -274,14 +253,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             </div>
             <div className="shrink-0 flex flex-col gap-2.5 lg:pt-8">
-              <button
-                type="button"
-                onClick={handleLoadDemoAndOpenGuide}
-                className="press w-full lg:w-auto min-w-[230px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-extrabold text-[0.98rem] shadow-xl shadow-amber-600/40 hover:shadow-amber-600/60 hover:scale-[1.03] transition-all inline-flex items-center justify-center gap-2.5 ring-4 ring-amber-500/20"
-              >
-                <Play className="w-5 h-5 fill-white" />
-                {isDemoLoaded ? 'Open Guided Demo' : 'Load Demo & Open Guide'}
-              </button>
               <button
                 type="button"
                 onClick={handleLoadDemoOnly}

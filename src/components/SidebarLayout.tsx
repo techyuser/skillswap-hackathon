@@ -1,7 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { ActiveTab, Member } from '../types';
 import { store } from '../services/store';
-import { Home, Search, Wallet, Calendar, PenSquare, RotateCcw, Sun, Moon, Zap, X, CheckCircle2, Info, AlertTriangle, Play } from 'lucide-react';
+import { Home, Search, Wallet, Calendar, PenSquare, RotateCcw, Sun, Moon, Zap, X, CheckCircle2, Info, AlertTriangle, Play, Square } from 'lucide-react';
+
+export interface DemoStatus {
+  /** 0-based index of the beat currently shown */
+  step: number;
+  /** e.g. 'Booked Spanish Conversation (−2 cr)' or 'Blocked: self-booking' */
+  message: string;
+  kind: 'running' | 'done' | 'waiting';
+}
 
 interface SidebarLayoutProps {
   activeTab: ActiveTab;
@@ -16,7 +24,6 @@ interface SidebarLayoutProps {
   mentorOffersCount: number;
   toast?: { id: string; message: string; type: 'success' | 'error' | 'info' } | null;
   onClearToast?: () => void;
-  onOpenDemo?: () => void;
 }
 
 export const VIEW_META: Record<ActiveTab, { title: string; subtitle: string }> = {
@@ -67,14 +74,45 @@ const NAV: Array<{ tab: ActiveTab; label: string; icon: React.ReactNode; mobileL
   { tab: 'mentor', label: 'Mentor Desk', icon: <PenSquare className="w-[18px] h-[18px]" />, mobileLabel: 'Mentor' },
 ];
 
+/* ================= Live demo — top-bar status, no floating window =================
+   One button in the status bar starts the tour. It performs the SAME real
+   store calls the UI performs (booking, blocks, completion, rating) on the
+   seeded demo state, switching members/pages and spot-lighting the real
+   element. Progress is a single brief line next to the button. Refund
+   cancels are the only manual beat: the store requires the learner to
+   cancel, so the demo pauses there and waits for a real click.           */
+
+const DEMO_TOTAL = 9;
+const NAV_SETTLE_MS = 1100;
+const STEP_BEAT_MS = 3400;
+
+const demoWait = (ms: number) => new Promise<void>(r => window.setTimeout(r, ms));
+
+const clearSpotlights = () => {
+  document.querySelectorAll('.demo-spotlight').forEach(el => el.classList.remove('demo-spotlight'));
+};
+
+const spotlight = (testId: string): boolean => {
+  clearSpotlights();
+  const el = document.querySelector(`[data-demo="${testId}"]`);
+  if (!el) return false;
+  el.classList.add('demo-spotlight');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  return true;
+};
+
 export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
   activeTab, setActiveTab, currentMember, allMembers, onRefresh, children,
   offersCount, walletBalance, activeSessionsCount, mentorOffersCount,
-  toast, onClearToast, onOpenDemo,
+  toast, onClearToast,
 }) => {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => themeStorage.get());
   const [mobileOpen, setMobileOpen] = useState(false);
   const [rollNumber, setRollNumber] = useState<string>(() => rollStorage.get());
+  const [demoStatus, setDemoStatus] = useState<DemoStatus | null>(null);
+  const demoRunRef = useRef(0);
+  const [demoNow] = useState(() => Date.now());
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -110,6 +148,177 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
       onRefresh();
     }
   };
+
+  /* ---------------- Live demo runner (status-bar status, no window) ---------------- */
+
+  const stopDemo = useCallback(() => {
+    demoRunRef.current += 1;
+    setDemoStatus(null);
+    clearSpotlights();
+  }, []);
+
+  useEffect(() => () => { demoRunRef.current += 1; clearSpotlights(); }, []);
+
+  const runDemo = useCallback(async () => {
+    const runId = ++demoRunRef.current;
+    const alive = () => demoRunRef.current === runId;
+    const beat = async () => { await demoWait(STEP_BEAT_MS); return alive(); };
+
+    const say = (step: number, message: string, kind: DemoStatus['kind'] = 'running') => {
+      if (alive()) setDemoStatus({ step, message, kind });
+    };
+
+    const goTo = async (tab: ActiveTab, testId?: string) => {
+      setActiveTab(tab);
+      await demoWait(NAV_SETTLE_MS);
+      if (!alive()) return;
+      if (testId) spotlight(testId);
+    };
+
+    const switchTo = (memberId: string) => {
+      store.setCurrentMember(memberId);
+      onRefresh();
+    };
+
+    const firstOpenSlot = (offerId: string) => {
+      const offer = store.getState().offers.find(o => o.id === offerId);
+      return offer?.slots.find(s => !s.isBooked && new Date(s.startTime).getTime() > demoNow) ?? null;
+    };
+
+    const waitForRefund = async (bookingId: string) => {
+      // The store requires the learner to cancel, so this beat waits for a
+      // real click on the real Cancel button (then continues automatically).
+      while (alive()) {
+        const b = store.getState().bookings.find(x => x.id === bookingId);
+        if (b?.status === 'Cancelled') return true;
+        await demoWait(600);
+      }
+      return false;
+    };
+
+    try {
+      // 1 · Seeded live state — deterministic, so every number below is real
+      store.loadDemoState();
+      onRefresh();
+      switchTo('m1');
+      setActiveTab('dashboard');
+      say(0, 'Demo state live — Alex: 2 cr, 3 active bookings');
+      if (!(await beat())) return;
+
+      // 2 · Real booking (Liam, 10 cr → books a 2-cr offer; ledger + pill update)
+      switchTo('m3');
+      await goTo('marketplace', 'offer-off-more-1');
+      if (!alive()) return;
+      {
+        const live = store.getState();
+        const me = live.members.find(m => m.id === live.currentMemberId)!;
+        const bookable = (o: typeof live.offers[number]) =>
+          o.mentorId !== me.id && o.creditCost <= me.credits &&
+          o.slots.some(s => !s.isBooked && new Date(s.startTime).getTime() > demoNow);
+        const preferred = live.offers.find(o => o.id === 'off-more-1');
+        const target = (preferred && bookable(preferred)) ? preferred : live.offers.find(bookable);
+        const slot = target?.slots.find(s => !s.isBooked && new Date(s.startTime).getTime() > demoNow);
+        if (!target || !slot) {
+          say(1, 'No bookable offer for this member right now');
+          if (!(await beat())) return;
+        } else {
+          const res = store.bookSession(target.id, slot.id);
+          say(1, res.success
+            ? `Booked “${target.title}” (−${target.creditCost} cr)`
+            : `Booking blocked: ${res.error ?? 'failed'}`);
+          if (!(await beat())) return;
+        }
+      }
+
+      // 3 · Insufficient credits (Dr. Meera, 4 cr vs the 5-cr offer)
+      switchTo('m2');
+      await goTo('marketplace', 'offer-off-5cr');
+      if (!alive()) return;
+      {
+        const slot = firstOpenSlot('off-5cr');
+        const res = slot ? store.bookSession('off-5cr', slot.id) : { success: false, error: 'No open slot left on the 5-cr offer.' };
+        say(2, res.success ? '5-cr booking unexpectedly succeeded' : 'Blocked: insufficient credits');
+        if (!(await beat())) return;
+      }
+
+      // 4 · Self-booking (Alex tries his own offer)
+      switchTo('m1');
+      await goTo('marketplace', 'offer-off-own');
+      if (!alive()) return;
+      {
+        const slot = firstOpenSlot('off-own');
+        const res = slot ? store.bookSession('off-own', slot.id) : { success: false, error: 'No open slot left on your own offer.' };
+        say(3, res.success ? 'Self-booking unexpectedly succeeded' : 'Blocked: self-booking');
+        if (!(await beat())) return;
+      }
+
+      // 5 · Fully booked offer has no open slot to book
+      await goTo('marketplace', 'offer-full');
+      if (!alive()) return;
+      say(4, 'Fully booked — no open slots');
+      if (!(await beat())) return;
+
+      // 6 · 3-active limit / overlap (Alex already has 3 active bookings)
+      await goTo('sessions', 'booking-bk-demo-c');
+      if (!alive()) return;
+      {
+        const slot = firstOpenSlot('off-overlap');
+        const res = slot ? store.bookSession('off-overlap', slot.id) : { success: false, error: 'No open slot left on the overlap offer.' };
+        say(5, res.success
+          ? 'Booked after a refund freed a slot'
+          : (res.error?.includes('limit') ? 'Blocked: 3 active bookings max' : 'Blocked: schedule overlap'));
+        if (!(await beat())) return;
+      }
+
+      // 7 · Refunds — manual real clicks (learner must cancel)
+      await goTo('sessions', 'booking-bk-demo-b');
+      if (!alive()) return;
+      say(5, 'Cancel bk-demo-b on the real button — refund lands live', 'waiting');
+      if (!(await waitForRefund('bk-demo-b'))) return;
+      say(6, 'Refund received — slot reopened');
+      if (!(await beat())) return;
+
+      // 8 · Mentor completion: early block, then real completion
+      switchTo('m3');
+      await goTo('mentor', 'complete-bk-demo-future');
+      if (!alive()) return;
+      {
+        const res = store.completeSession('bk-demo-future');
+        say(7, res.success ? 'Completed unexpectedly early' : 'Blocked: session not started yet');
+        if (!(await beat())) return;
+      }
+      spotlight('complete-bk-demo-started');
+      if (!alive()) return;
+      {
+        const res = store.completeSession('bk-demo-started');
+        const liam = store.getState().members.find(m => m.id === 'm3');
+        say(7, res.success
+          ? `Completed — Liam +3 cr (${liam?.credits ?? '?'} cr)`
+          : `Completion failed: ${res.error ?? 'unknown'}`);
+        if (!(await beat())) return;
+      }
+
+      // 9 · Rating: one rating, second blocked
+      switchTo('m4');
+      await goTo('sessions');
+      if (!alive()) return;
+      {
+        const res = store.rateSession('bk-demo-unrated', 5, 'Live demo rating — clear, practical, excellent.');
+        say(8, res.success ? 'Rated 5★ — offer average updated' : `Rating failed: ${res.error ?? 'unknown'}`);
+        if (!(await beat())) return;
+        const again = store.rateSession('bk-demo-unrated', 1, 'Second attempt');
+        say(8, again.success ? 'Second rating unexpectedly allowed' : 'Blocked: one rating per session');
+        if (!(await beat())) return;
+      }
+
+      // Done — wallet / persistence evidence
+      await goTo('wallet');
+      if (!alive()) return;
+      say(8, 'Done — check Wallet, then refresh: it all persists', 'done');
+    } catch {
+      if (alive()) setDemoStatus({ step: 0, message: 'Demo stopped unexpectedly', kind: 'done' });
+    }
+  }, [onRefresh, setActiveTab, demoNow]);
 
   const badgeFor = (tab: ActiveTab) => {
     switch (tab) {
@@ -199,17 +408,6 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
             <RotateCcw className="w-[15px] h-[15px]" />
             Reset Demo Data
           </button>
-          {onOpenDemo && (
-            <button
-              type="button"
-              onClick={onOpenDemo}
-              title="Problem-statement demo — test everything at a glance"
-              className="press w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-extrabold shadow-lg shadow-amber-600/30 hover:shadow-amber-600/50"
-            >
-              <Play className="w-3.5 h-3.5 fill-white" />
-              Open Demo Guide
-            </button>
-          )}
         </div>
       </aside>
 
@@ -227,17 +425,41 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            {onOpenDemo && (
-              <button
-                type="button"
-                onClick={onOpenDemo}
-                title="Problem-statement demo — test everything at a glance"
-                className="press inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[0.82rem] font-extrabold shadow-lg shadow-amber-600/30 hover:shadow-amber-600/50 animate-pulse hover:animate-none"
-              >
-                <Play className="w-3.5 h-3.5 fill-white" />
-                <span>Demo Guide</span>
-              </button>
-            )}
+            {/* Live demo: one start button + one-line status in the status bar */}
+            <div className="flex items-center gap-2 min-w-0">
+              {demoStatus ? (
+                <button
+                  type="button"
+                  onClick={stopDemo}
+                  title="Stop the live demo"
+                  className="press inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-full bg-red-500 text-white text-[0.82rem] font-extrabold shadow-lg shadow-red-500/30 shrink-0"
+                >
+                  <Square className="w-3.5 h-3.5 fill-white" />
+                  <span>Stop</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => { void runDemo(); }}
+                  title="Run the live problem-statement demo on this site"
+                  className="press inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[0.82rem] font-extrabold shadow-lg shadow-amber-600/30 hover:shadow-amber-600/50 shrink-0"
+                >
+                  <Play className="w-3.5 h-3.5 fill-white" />
+                  <span>Start demo</span>
+                </button>
+              )}
+              {demoStatus && (
+                <span
+                  className={`hidden md:inline-flex items-center gap-1.5 max-w-[280px] truncate text-[0.78rem] font-semibold ${demoStatus.kind === 'done' ? 'text-emerald-700 dark:text-emerald-300' : demoStatus.kind === 'waiting' ? 'text-amber-700 dark:text-amber-300' : 'text-secondary-t'}`}
+                  role="status"
+                  aria-live="polite"
+                  title={`${demoStatus.step + 1}/${DEMO_TOTAL} · ${demoStatus.message}`}
+                >
+                  <span className="ledger-num font-bold shrink-0">{demoStatus.step + 1}/{DEMO_TOTAL}</span>
+                  <span className="truncate">{demoStatus.message}</span>
+                </span>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => setTheme(t => (t === 'dark' ? 'light' : 'dark'))}
