@@ -190,37 +190,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
 
-          {/* Editable roll card — spacious pill-shaped input with inline save */}
+          {/* Editable roll card — clean card with white pill input */}
           <form
             onSubmit={handleSaveRoll}
-            className="rounded-full p-3.5 pl-8 pr-3.5 flex items-center gap-3.5 shadow-2xl border border-white/25 bg-slate-950/70 backdrop-blur-xl"
+            className="rounded-3xl p-6 flex flex-col gap-3 shadow-2xl border border-white/25 bg-slate-950/70 backdrop-blur-xl"
             autoComplete="off"
             noValidate
           >
-            <div className="flex flex-col min-w-0 flex-1 py-0.5">
-              <label htmlFor="roll-input" className="text-[0.7rem] font-bold uppercase tracking-[0.15em] text-indigo-200 leading-tight mb-0.5">
-                Student Roll Number
-              </label>
-              <input
-                id="roll-input"
-                ref={rollInputRef}
-                type="text"
-                maxLength={24}
-                value={tempRoll}
-                onChange={e => setTempRoll(e.target.value)}
-                aria-describedby="roll-hint"
-                className="roll-input w-full bg-transparent border-0 outline-none text-white text-[1.25rem] font-extrabold tracking-wide font-display placeholder:text-indigo-200/50"
-                placeholder="Enter roll number"
-              />
+            <label htmlFor="roll-input" className="text-[0.72rem] font-bold uppercase tracking-[0.14em] text-indigo-200">
+              Student Roll Number
+            </label>
+            <input
+              id="roll-input"
+              ref={rollInputRef}
+              type="text"
+              maxLength={24}
+              value={tempRoll}
+              onChange={e => setTempRoll(e.target.value)}
+              aria-describedby="roll-hint"
+              className="roll-input w-full bg-white/[0.95] text-[#1e1b4b] border-2 border-transparent rounded-full px-5 py-3 text-[1.35rem] font-extrabold tracking-wide font-display shadow-inner"
+              placeholder="Enter roll number"
+            />
+            <div className="flex flex-wrap items-center gap-2.5 mt-0.5">
+              <button type="submit" className="press px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-[0.8rem] font-bold shadow transition-colors">
+                Save roll number
+              </button>
+              <span id="roll-hint" className="text-[0.78rem] text-indigo-100/80">
+                {rollNumber === tempRoll.trim()
+                  ? 'Persisted in localStorage.'
+                  : 'Unsaved changes — press Save.'}
+              </span>
             </div>
-            <span id="roll-hint" className="hidden xl:block text-[0.78rem] text-indigo-100/70 whitespace-nowrap px-2">
-              {rollNumber === tempRoll.trim()
-                ? 'Persisted in localStorage.'
-                : 'Unsaved — press Save.'}
-            </span>
-            <button type="submit" className="press shrink-0 px-6 py-3 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-[0.88rem] font-bold shadow-lg shadow-indigo-600/30 transition-colors">
-              Save roll number
-            </button>
           </form>
         </div>
       </section>
