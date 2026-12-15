@@ -186,17 +186,6 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
       return offer?.slots.find(s => !s.isBooked && new Date(s.startTime).getTime() > currentMs) ?? null;
     };
 
-    const waitForRefund = async (bookingId: string) => {
-      // The store requires the learner to cancel, so this beat waits for a
-      // real click on the real Cancel button (then continues automatically).
-      while (alive()) {
-        const b = store.getState().bookings.find(x => x.id === bookingId);
-        if (b?.status === 'Cancelled') return true;
-        await demoWait(600);
-      }
-      return false;
-    };
-
     try {
       // 1 · Seeded live state — deterministic, so every number below is real
       store.loadDemoState();
@@ -273,14 +262,24 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
         if (!(await beat())) return;
       }
 
-      // 7 · Refunds — manual real clicks (learner must cancel)
+      // 7 · Refund (100% >=2h) + Overlap block now that m1 has 2 active bookings
       await goTo('sessions', 'booking-bk-demo-b');
       if (!alive()) return;
-      say(6, 'Cancel bk-demo-b on the real button — refund lands live', 'waiting');
-      if (!(await waitForRefund('bk-demo-b'))) return;
-      onRefresh();
-      say(6, 'Refund received — slot reopened');
-      if (!(await beat())) return;
+      say(6, 'Cancelling bk-demo-b (5h away) → 100% refund...');
+      await demoWait(1400);
+      if (!alive()) return;
+      {
+        const cancelRes = store.cancelSession('bk-demo-b');
+        onRefresh();
+        say(6, cancelRes.success ? 'Refunded +3 cr (100%) — slot reopened' : (cancelRes.error ?? 'Cancel failed'));
+        if (!(await beat())) return;
+      }
+      {
+        const slot = firstOpenSlot('off-overlap');
+        const overlapRes = slot ? store.bookSession('off-overlap', slot.id) : { success: false, error: 'No open slot.' };
+        say(6, overlapRes.success ? 'Overlap unexpectedly allowed' : 'Blocked: schedule overlap with bk-demo-c');
+        if (!(await beat())) return;
+      }
 
       // 8 · Mentor completion: early block, then real completion
       switchTo('m3');
@@ -292,6 +291,8 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
         if (!(await beat())) return;
       }
       spotlight('complete-bk-demo-started');
+      say(7, 'Session started — mentor completing bk-demo-started...');
+      await demoWait(1400);
       if (!alive()) return;
       {
         const res = store.completeSession('bk-demo-started');
@@ -303,11 +304,21 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
         if (!(await beat())) return;
       }
 
-      // 9 · Rating: one rating, second blocked
+      // 9 · Rating: switch to Completed tab, rate once, block second
       switchTo('m4');
       await goTo('sessions');
       if (!alive()) return;
       {
+        const completedTab = Array.from(document.querySelectorAll('[role="tab"]')).find(el =>
+          el.textContent?.includes('Completed')
+        ) as HTMLElement | undefined;
+        completedTab?.click();
+        await demoWait(350);
+        if (!alive()) return;
+        spotlight('booking-bk-demo-unrated');
+        await demoWait(900);
+        if (!alive()) return;
+
         const res = store.rateSession('bk-demo-unrated', 5, 'Live demo rating — clear, practical, excellent.');
         onRefresh();
         say(8, res.success ? 'Rated 5★ — offer average updated' : `Rating failed: ${res.error ?? 'unknown'}`);
@@ -516,6 +527,16 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
             </div>
           </div>
         </header>
+
+        {demoStatus && (
+          <div className="md:hidden px-4 py-2 border-b border-token glass-panel flex items-center gap-2 text-xs font-semibold" role="status" aria-live="polite">
+            {demoStatus.kind !== 'done' && (
+              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse shrink-0" aria-hidden="true" />
+            )}
+            <span className="ledger-num font-bold text-indigo-t shrink-0">{demoStatus.step + 1}/{DEMO_TOTAL}</span>
+            <span className="truncate text-secondary-t">{demoStatus.message}</span>
+          </div>
+        )}
 
         <main className="flex-1 px-5 lg:px-8 py-6 lg:py-8 pb-28 lg:pb-10 w-full max-w-[1400px] mx-auto" tabIndex={-1}>
           {children}
