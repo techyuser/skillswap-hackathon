@@ -308,7 +308,7 @@ export const INITIAL_BOOKINGS: Booking[] = [
     endTime: getFutureDate(-1, 15),
     status: 'Completed',
     rating: 5,
-    reviewComment: 'Maya is an incredible mentor! Learned so much about token architecture.',
+    reviewComment: 'Dr. Ananya is an incredible mentor! Learned so much about token architecture.',
     createdAt: getFutureDate(-3, 10),
   },
   {
@@ -328,14 +328,6 @@ export const INITIAL_BOOKINGS: Booking[] = [
 
 export const INITIAL_TRANSACTIONS: CreditTransaction[] = [
   {
-    id: 'tx-1',
-    memberId: 'm1',
-    type: 'earning',
-    amount: 10,
-    description: 'Initial platform onboarding credits',
-    timestamp: getFutureDate(-10, 0),
-  },
-  {
     id: 'tx-2',
     memberId: 'm1',
     type: 'booking',
@@ -348,8 +340,8 @@ export const INITIAL_TRANSACTIONS: CreditTransaction[] = [
     id: 'tx-3',
     memberId: 'm1',
     type: 'earning',
-    amount: 3,
-    description: 'Completed Session: Advanced React Mastery (Mentored)',
+    amount: 6,
+    description: 'Completed Sessions: Advanced React & TypeScript Mentoring',
     timestamp: getFutureDate(-2, 16),
     sessionId: 'bk-completed-mentor',
   },

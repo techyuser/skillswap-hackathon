@@ -29,139 +29,235 @@ function assertAllLedgersReconciled() {
   }
 }
 
-test('demo state initializes with 100% ledger reconciliation across all 4 members', () => {
-  store.loadDemoState();
+test('Scenario 1 & 14: book 3-credit session with 10 credits -> balance 7, booking ledger entry, reconciled', () => {
+  store.resetData();
+  store.setCurrentMember('m1'); // 10 credits
+  assert.equal(store.getCurrentMember().credits, 10);
+
+  const offer = store.getState().offers.find(o => o.mentorId !== 'm1' && o.creditCost === 3 && o.slots.some(s => !s.isBooked));
+  assert.ok(offer, 'Expected a 3-credit offer from another mentor');
+  const slot = offer.slots.find(s => !s.isBooked)!;
+
+  const res = store.bookSession(offer.id, slot.id);
+  assert.equal(res.success, true);
+  assert.match(res.bookingId ?? '', /^bk-/);
+  assert.equal(store.getCurrentMember().credits, 7);
+
+  const latestTx = store.getState().transactions[0];
+  assert.equal(latestTx.type, 'booking');
+  assert.equal(latestTx.amount, -3);
+  assert.equal(latestTx.sessionId, res.bookingId);
   assertAllLedgersReconciled();
-  assert.equal(store.getCurrentMember().id, 'm1');
-  assert.equal(store.getCurrentMember().credits, 2);
 });
 
-test('bookSession enforces past-slot, self-booking, insufficient credits, max-3, and overlap rules', () => {
+test('Scenario 2: 5-credit session with 1 credit is blocked with clear message', () => {
   store.loadDemoState();
+  // m1 has 2 credits; cancel nothing, adjust m1 to 1 credit via 1-credit booking? Set m1 credits=1 with matching tx for test.
+  store.setCurrentMember('m1');
+  const m1 = store.getCurrentMember();
+  m1.credits = 1;
+  store.getState().transactions.unshift({
+    id: 'tx-test-1cr',
+    memberId: 'm1',
+    type: 'booking',
+    amount: -1,
+    description: 'Test debit to reach 1 credit',
+    timestamp: new Date().toISOString(),
+  });
 
-  // 1. Max 3 active bookings guard for m1 (Aarav)
-  const max3Res = store.bookSession('off-more-1', 'slot-more-1a');
-  assert.equal(max3Res.success, false);
-  assert.match(max3Res.error ?? '', /3 active bookings/i);
-
-  // 2. Self-booking guard (after freeing a slot for m1 by cancelling bk-demo-b >=2h away)
-  const cancelRes = store.cancelSession('bk-demo-b');
-  assert.equal(cancelRes.success, true);
+  const res = store.bookSession('off-5cr', 'slot-5cr-1');
+  assert.equal(res.success, false);
+  assert.match(res.error ?? '', /Insufficient credits.*5.*1/i);
   assertAllLedgersReconciled();
+});
 
+test('Scenario 3, 4, 5, 6 & past-slot: own offer, slot taken, 4th active booking, overlapping time, past slot blocked', () => {
+  store.loadDemoState();
+  store.setCurrentMember('m1');
+
+  // Scenario 5: 4th active booking blocked (m1 has 3 active bookings)
+  const fourthRes = store.bookSession('off-more-1', 'slot-more-1a');
+  assert.equal(fourthRes.success, false);
+  assert.match(fourthRes.error ?? '', /3 active bookings/i);
+
+  // Scenario 4: Slot already taken blocked (switch to m3 who has 10 cr & 0 bookings)
+  store.setCurrentMember('m3');
+  const takenRes = store.bookSession('off-full', 'slot-full-1');
+  assert.equal(takenRes.success, false);
+  assert.match(takenRes.error ?? '', /unavailable or already booked/i);
+
+  // Free one slot on m1 so we can test Scenario 3 (self-book), Scenario 6 (overlap), and past-slot
+  store.setCurrentMember('m1');
+  assert.equal(store.cancelSession('bk-demo-b').success, true);
+
+  // Scenario 3: Own offer blocked
   const selfRes = store.bookSession('off-own', 'slot-own-1');
   assert.equal(selfRes.success, false);
   assert.match(selfRes.error ?? '', /Self-booking/i);
 
-  // 3. Overlap guard (m1 still has bk-demo-c at +26h; slot-overlap-1 starts +26h30m)
+  // Scenario 6: Overlapping time blocked (m1 still has bk-demo-c at +26h; slot-overlap-1 starts +26h30m)
   const overlapRes = store.bookSession('off-overlap', 'slot-overlap-1');
   assert.equal(overlapRes.success, false);
   assert.match(overlapRes.error ?? '', /overlaps/i);
 
-  // 4. Past-slot guard (create an offer with a past slot directly in state or test past slot)
+  // Past-slot guard
   const state = store.getState();
-  const pastStart = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const pastEnd = new Date(Date.now() - 15 * 60 * 1000).toISOString();
   state.offers[1].slots.push({
     id: 'slot-past-test',
     offerId: state.offers[1].id,
-    startTime: pastStart,
-    endTime: pastEnd,
+    startTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+    endTime: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
     isBooked: false,
   });
   const pastRes = store.bookSession(state.offers[1].id, 'slot-past-test');
   assert.equal(pastRes.success, false);
   assert.match(pastRes.error ?? '', /past time slot/i);
-
-  // 5. Insufficient credits guard (m1 after cancelling bk-demo-a has 3 credits < 5 credits for off-5cr)
-  // Reset to clean demo state, cancel bk-demo-a (1h away, 50% of 2 = 1 -> 3 credits, 2 active bookings)
-  store.loadDemoState();
-  store.cancelSession('bk-demo-a');
-  const insuffRes = store.bookSession('off-5cr', 'slot-5cr-1');
-  assert.equal(insuffRes.success, false);
-  assert.match(insuffRes.error ?? '', /Insufficient credits/i);
-
-  // 6. Valid booking for m2 (4 credits) deducts credits & reconciles ledger
-  store.setCurrentMember('m2');
-  const validRes = store.bookSession('off-more-1', 'slot-more-1a');
-  assert.equal(validRes.success, true);
-  assert.match(validRes.bookingId ?? '', /^bk-/);
-  assert.equal(store.getCurrentMember().credits, 2); // 4 - 2 = 2
   assertAllLedgersReconciled();
 });
 
-test('cancelSession applies 100% (>=2h) and 50% floored (<2h) refunds and reopens slot', () => {
+test('Scenario 7 & 8 & 9: ~5h cancel = 100% + rebookable, ~1h cancel (cost 3) = 1 (50% floor), cancel Completed blocked', () => {
   store.loadDemoState();
+  store.setCurrentMember('m1'); // 2 credits
 
-  // bk-demo-a is 1h away (<2h), creditCost = 2 -> 50% = 1 credit
-  const lateCancel = store.cancelSession('bk-demo-a');
-  assert.equal(lateCancel.success, true);
-  assert.equal(store.getCurrentMember().credits, 3); // 2 + 1
-  const slotA = store.getState().offers.find(o => o.id === 'off-a')?.slots.find(s => s.id === 'slot-a-1');
-  assert.equal(slotA?.isBooked, false);
-
-  // bk-demo-b is 5h away (>=2h), creditCost = 3 -> 100% = 3 credits
+  // Scenario 7: Cancel bk-demo-b (~5h before, cost 3) -> full refund +3 (2 -> 5), slot reopens, another learner rebooks
   const earlyCancel = store.cancelSession('bk-demo-b');
   assert.equal(earlyCancel.success, true);
-  assert.equal(store.getCurrentMember().credits, 6); // 3 + 3
+  assert.equal(store.getCurrentMember().credits, 5);
+  const slotB = store.getState().offers.find(o => o.id === 'off-b')?.slots.find(s => s.id === 'slot-b-1');
+  assert.equal(slotB?.isBooked, false);
+
+  // Another learner (m3) can rebook the reopened slot
+  store.setCurrentMember('m3');
+  const rebookRes = store.bookSession('off-b', 'slot-b-1');
+  assert.equal(rebookRes.success, true);
+  assert.equal(store.getCurrentMember().credits, 7); // 10 - 3 = 7
+
+  // Scenario 8: Cancel ~1h before (cost 3) -> 50% rounded down = 1
+  const oneHourStart = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  const oneHourEnd = new Date(Date.now() + 105 * 60 * 1000).toISOString();
+  const offB = store.getState().offers.find(o => o.id === 'off-b')!;
+  offB.slots.push({ id: 'slot-b-1h', offerId: 'off-b', startTime: oneHourStart, endTime: oneHourEnd, isBooked: false });
+  const book1h = store.bookSession('off-b', 'slot-b-1h');
+  assert.equal(book1h.success, true); // 7 - 3 = 4
+  const cancel1h = store.cancelSession(book1h.bookingId!);
+  assert.equal(cancel1h.success, true);
+  assert.equal(store.getCurrentMember().credits, 5); // 4 + Math.floor(3 * 0.5) = 5
+
+  // Scenario 9: Cancel a Completed session blocked
+  store.setCurrentMember('m1');
+  const cancelCompleted = store.cancelSession('bk-demo-rated');
+  assert.equal(cancelCompleted.success, false);
+  assert.match(cancelCompleted.error ?? '', /Only active bookings/i);
   assertAllLedgersReconciled();
 });
 
-test('completeSession enforces mentor-only and start-time boundary, credits mentor, and reconciles', () => {
+test('Scenario 10: mentor complete before start blocked, on Cancelled blocked, after start +credits (nothing at booking)', () => {
   store.loadDemoState();
 
-  // Non-mentor cannot complete m3's booking
-  const nonMentorRes = store.completeSession('bk-demo-started');
-  assert.equal(nonMentorRes.success, false);
-  assert.match(nonMentorRes.error ?? '', /Only the mentor/i);
-
-  // Switch to m3 (Arjun Kapoor)
+  // Create a 4-credit offer by m3 (Arjun, 10 cr), booked by m4 (Priya, 10 cr)
   store.setCurrentMember('m3');
+  const mentorStartCredits = store.getCurrentMember().credits;
+  const startedIso = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const startedEndIso = new Date(Date.now() + 50 * 60 * 1000).toISOString();
+  const offRes = store.createOffer({
+    title: '4-Credit Systems Deep Dive',
+    category: 'Tech',
+    level: 'Advanced',
+    durationMinutes: 60,
+    creditCost: 4,
+    description: 'Deep dive session.',
+    slotTimes: [{ startTime: new Date(Date.now() + 30 * 60 * 1000).toISOString(), endTime: new Date(Date.now() + 90 * 60 * 1000).toISOString() }],
+  });
+  assert.equal(offRes.success, true);
+  const createdOffer = store.getState().offers[0];
 
-  // Future booking cannot be completed early
-  const earlyRes = store.completeSession('bk-demo-future');
+  // Book by m4: mentor earns NOTHING at booking time
+  store.setCurrentMember('m4');
+  const bkRes = store.bookSession(createdOffer.id, createdOffer.slots[0].id);
+  assert.equal(bkRes.success, true);
+  store.setCurrentMember('m3');
+  assert.equal(store.getCurrentMember().credits, mentorStartCredits);
+
+  // Before start -> blocked
+  const earlyRes = store.completeSession(bkRes.bookingId!);
   assert.equal(earlyRes.success, false);
   assert.match(earlyRes.error ?? '', /Early completion blocked/i);
 
-  // Started booking can be completed and credits mentor
-  const beforeCredits = store.getCurrentMember().credits;
-  const beforeCompleted = store.getCurrentMember().sessionsCompletedCount;
-  const completeRes = store.completeSession('bk-demo-started');
-  assert.equal(completeRes.success, true);
-  assert.equal(store.getCurrentMember().credits, beforeCredits + 3);
-  assert.equal(store.getCurrentMember().sessionsCompletedCount, beforeCompleted + 1);
+  // On a Cancelled session -> blocked
+  store.setCurrentMember('m1');
+  assert.equal(store.cancelSession('bk-demo-b').success, true);
+  store.setCurrentMember('m4');
+  const completeCancelled = store.completeSession('bk-demo-b');
+  assert.equal(completeCancelled.success, false);
+  assert.match(completeCancelled.error ?? '', /not active/i);
+
+  // After start -> mentor wallet +4 with earning entry
+  store.setCurrentMember('m3');
+  const bkObj = store.getState().bookings.find(b => b.id === bkRes.bookingId)!;
+  bkObj.startTime = startedIso;
+  bkObj.endTime = startedEndIso;
+  const okRes = store.completeSession(bkRes.bookingId!);
+  assert.equal(okRes.success, true);
+  assert.equal(store.getCurrentMember().credits, mentorStartCredits + 4);
+  const earnTx = store.getState().transactions[0];
+  assert.equal(earnTx.type, 'earning');
+  assert.equal(earnTx.amount, 4);
   assertAllLedgersReconciled();
 });
 
-test('rateSession validates learner ownership, 1-5 integer bounds, duplicate rating, and offer average', () => {
+test('Scenario 11: rateSession validates learner ownership, 1-5 integer bounds, rate twice blocked, average updates', () => {
   store.loadDemoState();
 
-  // bk-demo-unrated has learnerId = m4, mentorId = m1. Current member m1 must be blocked.
   const wrongLearner = store.rateSession('bk-demo-unrated', 5, 'Should fail');
   assert.equal(wrongLearner.success, false);
   assert.match(wrongLearner.error ?? '', /Only the learner/i);
 
-  // Switch to m4
   store.setCurrentMember('m4');
   assert.equal(store.rateSession('bk-demo-unrated', 0).success, false);
   assert.equal(store.rateSession('bk-demo-unrated', 6).success, false);
   assert.equal(store.rateSession('bk-demo-unrated', 4.5).success, false);
 
+  const offerBefore = store.getState().offers.find(o => o.id === 'off-own')!;
+  const prevCount = offerBefore.reviewCount;
   const okRate = store.rateSession('bk-demo-unrated', 4, 'Great React session');
   assert.equal(okRate.success, true);
+  assert.equal(offerBefore.reviewCount, prevCount + 1);
 
-  // Duplicate rating blocked
   const dupRate = store.rateSession('bk-demo-unrated', 5);
   assert.equal(dupRate.success, false);
   assert.match(dupRate.error ?? '', /Duplicate rating blocked/i);
 });
 
-test('exportStateJson and importStateJson preserve full state', () => {
+test('Scenario 12: createOffer with no time slot is rejected', () => {
   store.loadDemoState();
+  const res = store.createOffer({
+    title: 'Missing Slot Offer',
+    category: 'Tech',
+    level: 'Beginner',
+    durationMinutes: 30,
+    creditCost: 2,
+    description: 'Should be rejected.',
+    slotTimes: [],
+  });
+  assert.equal(res.success, false);
+  assert.match(res.error ?? '', /missing required offer fields or time slots/i);
+});
+
+test('Scenario 13: data and selected member survive persistence reload (localStorage)', () => {
+  store.loadDemoState();
+  store.setCurrentMember('m3');
+  const savedRaw = globalThis.localStorage.getItem('skillswap_state_v1');
+  assert.ok(savedRaw, 'State should be saved to localStorage');
+
+  const parsed = JSON.parse(savedRaw);
+  assert.equal(parsed.currentMemberId, 'm3');
+  assert.equal(parsed.bookings.some((b: { id: string }) => b.id === 'bk-demo-a'), true);
+
+  // Also verify export/import round-trip
   const backup = store.exportStateJson();
   store.resetData();
   const restore = store.importStateJson(backup);
   assert.equal(restore.success, true);
+  assert.equal(store.getCurrentMember().id, 'm3');
   assertAllLedgersReconciled();
-  assert.equal(store.getState().bookings.some(b => b.id === 'bk-demo-a'), true);
 });

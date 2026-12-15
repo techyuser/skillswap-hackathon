@@ -24,11 +24,11 @@ const loadInitialState = (): AppState => {
     console.error('Failed to load state from localStorage', e);
   }
   return {
-    members: INITIAL_MEMBERS,
+    members: structuredClone(INITIAL_MEMBERS),
     currentMemberId: 'm1', // Default to Aarav Mehta
-    offers: INITIAL_OFFERS,
-    bookings: INITIAL_BOOKINGS,
-    transactions: INITIAL_TRANSACTIONS,
+    offers: structuredClone(INITIAL_OFFERS),
+    bookings: structuredClone(INITIAL_BOOKINGS),
+    transactions: structuredClone(INITIAL_TRANSACTIONS),
   };
 };
 
@@ -410,11 +410,11 @@ export const store = {
 
   resetData() {
     state = {
-      members: INITIAL_MEMBERS,
+      members: structuredClone(INITIAL_MEMBERS),
       currentMemberId: 'm1',
-      offers: INITIAL_OFFERS,
-      bookings: INITIAL_BOOKINGS,
-      transactions: INITIAL_TRANSACTIONS,
+      offers: structuredClone(INITIAL_OFFERS),
+      bookings: structuredClone(INITIAL_BOOKINGS),
+      transactions: structuredClone(INITIAL_TRANSACTIONS),
     };
     persist();
   },
