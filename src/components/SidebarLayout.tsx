@@ -45,9 +45,10 @@ export const themeStorage = {
 
 /** Shared roll-number persistence — single source of truth for sidebar + dashboard. */
 export const ROLL_STORAGE_KEY = 'skillswap_roll_number';
+export const DEFAULT_ROLL_NUMBER = '2601030018';
 export const rollStorage = {
   get(): string {
-    try { return localStorage.getItem(ROLL_STORAGE_KEY) ?? '260101002666'; } catch { return '260101002666'; }
+    try { return localStorage.getItem(ROLL_STORAGE_KEY) ?? DEFAULT_ROLL_NUMBER; } catch { return DEFAULT_ROLL_NUMBER; }
   },
   set(v: string) {
     try { localStorage.setItem(ROLL_STORAGE_KEY, v); } catch { /* ignore */ }
@@ -126,7 +127,7 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
       setRollNumber(typeof detail === 'string' && detail ? detail : rollStorage.get());
     };
     const onStorage = (e: StorageEvent) => {
-      if (e.key === ROLL_STORAGE_KEY) setRollNumber(e.newValue ?? '260101002666');
+      if (e.key === ROLL_STORAGE_KEY) setRollNumber(e.newValue ?? DEFAULT_ROLL_NUMBER);
     };
     window.addEventListener('skillswap:roll-changed', onChange);
     window.addEventListener('storage', onStorage);
