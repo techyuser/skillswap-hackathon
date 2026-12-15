@@ -24,13 +24,36 @@ const clearSpotlights = () => {
   document.querySelectorAll('.demo-spotlight').forEach(el => el.classList.remove('demo-spotlight'));
 };
 
+// The coach docks bottom-right on desktop, so the app scrolls within a safe
+// zone: below the 74px topbar and above the coach's own footprint (or clear
+// of its right column on tall viewports). Spotlighted elements land there —
+// never behind the coach.
+const COACH_BOTTOM_PX = 470; // ~coach height
+const TOPBAR_PX = 84;
+
+const scrollToSpotlight = (el: Element) => {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const vh = window.innerHeight;
+  const rect = el.getBoundingClientRect();
+  const zoneTop = TOPBAR_PX;
+  const zoneBottom = vh - (window.innerWidth >= 768 ? COACH_BOTTOM_PX : 0);
+  const zoneH = Math.max(160, zoneBottom - zoneTop);
+  const elH = rect.height;
+  const docY = window.scrollY + rect.top;
+  let targetY = docY - (zoneTop + 16);
+  if (elH > zoneH - 32) {
+    // Tall element: center it in the zone
+    targetY = docY - (zoneTop + Math.max(0, (zoneH - elH) / 2));
+  }
+  window.scrollTo({ top: Math.max(0, targetY), behavior: reduce ? 'auto' : 'smooth' });
+};
+
 const spotlight = (testId: string) => {
   clearSpotlights();
   const el = document.querySelector(`[data-demo="${testId}"]`);
   if (!el) return false;
   el.classList.add('demo-spotlight');
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  scrollToSpotlight(el);
   return true;
 };
 
@@ -66,10 +89,10 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
   // Mount: load demo state if absent (stale localStorage gets refreshed),
   // subscribe for live evidence, clear spotlight on unmount.
   useEffect(() => {
-    if (!isDemoLoaded(store.getState())) {
-      store.loadDemoState();
-      showToast('Demo state loaded on the live site — Alex (m1) with 2 credits and 3 active bookings.', 'success');
-    }
+    // Always (re)load the seeded demo on open so step evidence is deterministic
+    // (a stale localStorage from a previous session would otherwise skew numbers).
+    store.loadDemoState();
+    showToast('Demo state loaded on the live site — Alex (m1) with 2 credits and 3 active bookings.', 'success');
     const unsub = store.subscribe(() => setTick(t => t + 1));
     return () => { unsub(); clearSpotlights(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -562,8 +585,8 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
   ];
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[90] flex justify-center p-3 pointer-events-none" role="dialog" aria-label="Live demo coach">
-      <div className="modal-in glass-modal pointer-events-auto w-full max-w-[360px] max-h-[62vh] overflow-y-auto rounded-2xl shadow-2xl">
+    <div className="fixed inset-0 z-[90] pointer-events-none" role="dialog" aria-label="Live demo coach">
+      <div className="modal-in glass-modal pointer-events-auto absolute bottom-3 right-3 left-3 sm:left-auto sm:right-4 sm:bottom-4 w-auto sm:w-[344px] max-h-[52vh] overflow-y-auto rounded-2xl shadow-2xl">
         {/* Header */}
         <div className="sticky top-0 z-10 flex items-center gap-2 px-3.5 py-2.5 border-b border-token backdrop-blur-xl bg-[var(--bg-surface-glass)]">
           <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow shrink-0">

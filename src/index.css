@@ -367,7 +367,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   box-shadow: 0 0 0 7px rgba(245, 158, 11, 0.28) !important;
   position: relative;
   scroll-margin-top: 96px;
-  z-index: 30;
+  z-index: 95;
 }
 @media (prefers-reduced-motion: no-preference) {
   .demo-spotlight { animation: demo-spot-pulse 1.6s ease-in-out infinite; }
