@@ -12,9 +12,11 @@ import {
   Wallet,
   GraduationCap,
   Target,
-  Award
+  Award,
+  Users
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Robot3DScene } from './Robot3DScene';
+import { AiRobotMentor } from './AiRobotMentor';
 
 interface DashboardViewProps {
   currentMember: Member;
@@ -114,56 +116,53 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      {/* Welcome Section */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950/80 via-slate-900/90 to-violet-950/80 p-8 sm:p-10 border border-indigo-500/30 shadow-2xl shadow-indigo-950/40"
-      >
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -right-32 -top-32 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl" />
-          <div className="absolute -left-32 -bottom-32 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl" />
-          <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10" />
-        </div>
+      {/* Welcome Section — 3D Hero */}
+      <div className="relative overflow-hidden rounded-3xl bg-white/[0.03] backdrop-blur-md p-8 sm:p-10 border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
+        <div className="absolute -right-32 -top-32 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -left-32 -bottom-32 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-          <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold tracking-wide uppercase">
+        <div className="relative z-10 grid lg:grid-cols-2 gap-8 items-center">
+          <div className="space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-cyan-300 text-xs font-semibold tracking-wide uppercase">
               <Sparkles className="w-3 h-3" />
               Welcome back, {currentMember.name.split(' ')[0]}!
             </div>
-            <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight">
-              Your Learning <span className="bg-gradient-to-r from-cyan-400 via-indigo-300 to-violet-400 bg-clip-text text-transparent">Dashboard</span>
+            <h1 className="text-4xl sm:text-5xl font-black text-white tracking-tight leading-[1.05]">
+              Learn. Teach.<br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-violet-200 to-cyan-300">Grow 3-dimensionally.</span>
             </h1>
-            <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-xl">
-              Track your progress, manage sessions, and discover new skills to master.
+            <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
+              SkillSwap is your peer micro-learning exchange. Spend credits to book live sessions, teach your expertise to earn, and track every transaction in the wallet ledger.
             </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <span className="px-4 py-2 rounded-full bg-indigo-600 text-white text-sm font-bold shadow-lg shadow-indigo-600/30">
+                {currentMember.credits} credits available
+              </span>
+              <span className="px-4 py-2 rounded-full bg-white/5 border border-white/10 text-slate-200 text-sm font-medium">
+                {currentMember.role}
+              </span>
+            </div>
+            <div className="flex items-center gap-4 pt-2 text-xs text-slate-400">
+              <span className="flex items-center gap-1.5"><BookOpen className="w-3.5 h-3.5 text-indigo-400" /> {offers.length} live offers</span>
+              <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-cyan-400" /> Peer-to-peer</span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-4 shrink-0">
-            <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-cyan-400 p-1 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-              <div className="w-full h-full bg-slate-950 rounded-[18px] flex items-center justify-center">
-                <img
-                  src={currentMember.avatar}
-                  alt={currentMember.name}
-                  className="w-full h-full rounded-[18px] object-cover"
-                />
-              </div>
-            </div>
-            <div className="text-right hidden md:block">
-              <div className="text-lg font-bold text-white">{currentMember.role}</div>
-              <div className="text-sm text-slate-400">{currentMember.bio}</div>
+          <div className="relative">
+            <div className="absolute inset-0 bg-gradient-to-tr from-indigo-600/20 via-transparent to-cyan-500/20 rounded-2xl blur-xl" />
+            <div className="relative bg-slate-950/60 border border-white/10 rounded-2xl p-2">
+              <Robot3DScene />
+              <p className="text-center text-[11px] font-mono text-slate-500 pb-2">3D ROBOT UNIT — Move mouse to rotate</p>
             </div>
           </div>
         </div>
-      </motion.div>
+      </div>
+
+      {/* Interactive AI Robot Mentor */}
+      <AiRobotMentor currentMember={currentMember} offers={offers} />
 
       {/* Stats Grid */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+      <div
         className="grid grid-cols-2 md:grid-cols-4 gap-4"
       >
         <StatCard
@@ -198,17 +197,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           trendColor={currentMember.skillsOfferedCount > 0 ? "text-violet-400" : "text-slate-400"}
           className="bg-gradient-to-br from-violet-950/50 to-purple-950/50 border-violet-500/30"
         />
-      </motion.div>
+      </div>
 
       {/* Main Content Grid */}
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Left Column - Upcoming Sessions & Quick Actions */}
         <div className="lg:col-span-2 space-y-6">
           {/* Upcoming Sessions */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          <div
             className="bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl"
           >
             <div className="flex items-center justify-between mb-6">
@@ -225,12 +221,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             {upcomingSessions.length > 0 ? (
               <div className="space-y-3">
-                {upcomingSessions.map((booking, index) => (
-                  <motion.div
+                {upcomingSessions.map((booking) => (
+                  <div
                     key={booking.id}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.4, delay: 0.1 * index }}
                     className="bg-slate-950/50 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 hover:border-indigo-500/30 transition-colors"
                   >
                     <div className="flex items-center gap-4 flex-1">
@@ -256,7 +249,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         Booked
                       </span>
                     </div>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             ) : (
@@ -273,13 +266,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </button>
               </div>
             )}
-          </motion.div>
+          </div>
 
           {/* Quick Actions */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          <div
             className="bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl"
           >
             <div className="flex items-center gap-3 mb-6">
@@ -322,16 +312,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 onClick={() => {}}
               />
             </div>
-          </motion.div>
+          </div>
         </div>
 
         {/* Right Column - Recommended & Recent Activity */}
         <div className="space-y-6">
           {/* Recommended Skills */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          <div
             className="bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl"
           >
             <div className="flex items-center gap-3 mb-6">
@@ -346,12 +333,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             {recommendedSkills.length > 0 ? (
               <div className="space-y-3">
-                {recommendedSkills.map((offer, index) => (
-                  <motion.div
+                {recommendedSkills.map((offer) => (
+                  <div
                     key={offer.id}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.4, delay: 0.1 * index }}
                     className="bg-slate-950/50 border border-slate-800 rounded-2xl p-4 hover:border-emerald-500/30 transition-colors cursor-pointer group"
                   >
                     <div className="flex items-start gap-3">
@@ -381,7 +365,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         </div>
                       </div>
                     </div>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             ) : (
@@ -391,13 +375,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <p className="text-xs text-slate-500">Browse marketplace to discover skills</p>
               </div>
             )}
-          </motion.div>
+          </div>
 
           {/* Recent Transactions */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          <div
             className="bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl"
           >
             <div className="flex items-center gap-3 mb-6">
@@ -412,12 +393,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             {recentTransactions.length > 0 ? (
               <div className="space-y-2">
-                {recentTransactions.map((tx, index) => (
-                  <motion.div
+                {recentTransactions.map((tx) => (
+                  <div
                     key={tx.id}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.3, delay: 0.05 * index }}
                     className="flex items-center justify-between p-3 rounded-xl bg-slate-950/50 border border-slate-800 hover:border-slate-700 transition-colors"
                   >
                     <div className="flex items-center gap-3">
@@ -432,7 +410,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <span className={`font-bold text-sm ${getTxColor(tx.type)}`}>
                       {tx.amount > 0 ? '+' : ''}{tx.amount}
                     </span>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             ) : (
@@ -442,7 +420,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <p className="text-xs text-slate-500">Transactions will appear here</p>
               </div>
             )}
-          </motion.div>
+          </div>
         </div>
       </div>
     </div>
@@ -459,8 +437,7 @@ interface StatCardProps {
 }
 
 const StatCard: React.FC<StatCardProps> = ({ label, value, icon, trend, trendColor, className }) => (
-  <motion.div
-    whileHover={{ y: -2, boxShadow: '0 20px 40px -20px rgba(99, 102, 241, 0.3)' }}
+  <div
     className={`${className} border rounded-2xl p-5 sm:p-6 shadow-lg transition-all duration-300`}
   >
     <div className="flex items-start justify-between">
@@ -476,7 +453,7 @@ const StatCard: React.FC<StatCardProps> = ({ label, value, icon, trend, trendCol
       <TrendingUp className={`w-4 h-4 ${trendColor}`} />
       <span className={`text-xs font-semibold ${trendColor}`}>{trend}</span>
     </div>
-  </motion.div>
+  </div>
 );
 
 interface QuickActionButtonProps {
