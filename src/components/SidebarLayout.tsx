@@ -199,6 +199,17 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
             <RotateCcw className="w-[15px] h-[15px]" />
             Reset Demo Data
           </button>
+          {onOpenDemo && (
+            <button
+              type="button"
+              onClick={onOpenDemo}
+              title="Problem-statement demo — test everything at a glance"
+              className="press w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-extrabold shadow-lg shadow-amber-600/30 hover:shadow-amber-600/50"
+            >
+              <Play className="w-3.5 h-3.5 fill-white" />
+              Open Demo Guide
+            </button>
+          )}
         </div>
       </aside>
 

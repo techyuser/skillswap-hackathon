@@ -586,7 +586,7 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
 
   return (
     <div className="fixed inset-0 z-[90] pointer-events-none" role="dialog" aria-label="Live demo coach">
-      <div className="modal-in glass-modal pointer-events-auto absolute bottom-3 right-3 left-3 sm:left-auto sm:right-4 sm:bottom-4 w-auto sm:w-[344px] max-h-[52vh] overflow-y-auto rounded-2xl shadow-2xl">
+      <div className="modal-in glass-modal pointer-events-auto absolute bottom-3 right-3 left-3 lg:left-[var(--demo-coach-left,calc(268px+1.25rem))] lg:right-auto lg:bottom-5 w-auto lg:w-[344px] max-h-[52vh] overflow-y-auto rounded-2xl shadow-2xl">
         {/* Header */}
         <div className="sticky top-0 z-10 flex items-center gap-2 px-3.5 py-2.5 border-b border-token backdrop-blur-xl bg-[var(--bg-surface-glass)]">
           <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow shrink-0">
