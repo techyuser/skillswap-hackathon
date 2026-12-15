@@ -23,6 +23,17 @@ const levelBadge = (level: SkillLevel) => {
   }
 };
 
+const categoryAccent = (category: Category) => {
+  switch (category) {
+    case 'Tech': return 'from-indigo-500 to-blue-500';
+    case 'Design': return 'from-violet-500 to-fuchsia-500';
+    case 'AI & Data': return 'from-cyan-500 to-indigo-500';
+    case 'Music': return 'from-amber-500 to-rose-500';
+    case 'Languages': return 'from-emerald-500 to-teal-500';
+    case 'Wellness': return 'from-teal-400 to-cyan-500';
+  }
+};
+
 export const MarketplaceView: React.FC<MarketplaceViewProps> = ({ offers, currentMember, onSelectOffer }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -149,10 +160,11 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({ offers, curren
               <article
                 key={offer.id}
                 data-demo={fullyBooked ? 'offer-full' : `offer-${offer.id}`}
-                className={`glass-card rounded-2xl p-5 flex flex-col ${
+                className={`glass-card rounded-2xl p-5 pt-6 flex flex-col relative overflow-hidden ${
                   fullyBooked ? 'opacity-75 saturate-50' : 'hover:-translate-y-0.5'
                 }`}
               >
+                <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${categoryAccent(offer.category)} opacity-80`} />
                 <div className="flex items-center gap-1.5 flex-wrap mb-3">
                   <span className="text-[0.7rem] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-t border border-indigo-500/20">
                     {offer.category}

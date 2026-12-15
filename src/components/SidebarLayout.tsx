@@ -456,11 +456,14 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
               )}
               {demoStatus && (
                 <span
-                  className={`hidden md:inline-flex items-center gap-1.5 max-w-[280px] truncate text-[0.78rem] font-semibold ${demoStatus.kind === 'done' ? 'text-emerald-700 dark:text-emerald-300' : demoStatus.kind === 'waiting' ? 'text-amber-700 dark:text-amber-300' : 'text-secondary-t'}`}
+                  className={`hidden md:inline-flex items-center gap-2 max-w-[300px] px-3 py-1.5 rounded-full glass-well truncate text-[0.76rem] font-semibold ${demoStatus.kind === 'done' ? 'text-emerald-700 dark:text-emerald-300 border-emerald-500/30' : demoStatus.kind === 'waiting' ? 'text-amber-700 dark:text-amber-300 border-amber-500/30' : 'text-secondary-t'}`}
                   role="status"
                   aria-live="polite"
                   title={`${demoStatus.step + 1}/${DEMO_TOTAL} · ${demoStatus.message}`}
                 >
+                  {demoStatus.kind !== 'done' && (
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${demoStatus.kind === 'waiting' ? 'bg-amber-500 animate-pulse' : 'bg-indigo-500 animate-pulse'}`} aria-hidden="true" />
+                  )}
                   <span className="ledger-num font-bold shrink-0">{demoStatus.step + 1}/{DEMO_TOTAL}</span>
                   <span className="truncate">{demoStatus.message}</span>
                 </span>
@@ -480,7 +483,7 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
               type="button"
               onClick={() => setActiveTab('wallet')}
               title="View Credit Wallet"
-              className="press hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-sm font-bold shadow-lg shadow-indigo-600/25 tnum"
+              className="press sheen hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-sm font-bold shadow-lg shadow-indigo-600/25 hover:shadow-indigo-600/40 tnum"
             >
               <Zap className="w-4 h-4" />
               {walletBalance} {walletBalance === 1 ? 'Credit' : 'Credits'}

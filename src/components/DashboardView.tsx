@@ -181,7 +181,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               Peer-to-Peer Time-Credit Skill Exchange
             </span>
             <h2 className="text-white font-extrabold leading-[1.08] mt-4 text-[clamp(1.8rem,3.2vw,2.7rem)] tracking-tight">
-              Teach What You Know.<br />Learn What You Love.
+              Teach What You Know.<br />
+              <span className="bg-gradient-to-r from-indigo-200 via-violet-200 to-cyan-200 bg-clip-text text-transparent">
+                Learn What You Love.
+              </span>
             </h2>
             <p className="text-indigo-100/90 text-[0.96rem] leading-relaxed mt-3 max-w-xl">
               Trade knowledge with fellow students using fair virtual time credits. Teach a 30 or 60-minute session to earn credits, then spend them to master new skills across campus.
@@ -190,7 +193,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('marketplace')}
-                className="px-5 py-2.5 rounded-xl bg-white text-indigo-700 font-bold text-sm shadow-lg shadow-indigo-900/30 hover:bg-indigo-50 transition-all hover:scale-[1.02]"
+                className="press sheen px-5 py-2.5 rounded-xl bg-white text-indigo-700 font-bold text-sm shadow-lg shadow-indigo-900/30 hover:bg-indigo-50 transition-all hover:scale-[1.02]"
               >
                 Explore Skill Marketplace
               </button>
