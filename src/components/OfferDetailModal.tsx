@@ -3,6 +3,7 @@ import type { SkillOffer, Member } from '../types';
 import { store } from '../services/store';
 import { X, Star, Calendar, Info, ShieldCheck, CheckCircle2, AlertTriangle, Clock, Coins } from 'lucide-react';
 import { avatarGradientFor, getInitials } from './SidebarLayout';
+import { useNow } from '../hooks/useNow';
 
 interface OfferDetailModalProps {
   offer: SkillOffer;
@@ -30,7 +31,7 @@ export const OfferDetailModal: React.FC<OfferDetailModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [bookingSuccess, setBookingSuccess] = useState(false);
 
-  const [now] = useState(() => Date.now());
+  const now = useNow();
 
   const availableSlots = useMemo(
     () => offer.slots

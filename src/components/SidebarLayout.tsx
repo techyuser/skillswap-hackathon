@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { ActiveTab, Member } from '../types';
 import { store } from '../services/store';
+import { useNow } from '../hooks/useNow';
 import { Home, Search, Wallet, Calendar, PenSquare, RotateCcw, Sun, Moon, Zap, X, CheckCircle2, Info, AlertTriangle, Play, Square } from 'lucide-react';
 
 export interface DemoStatus {
@@ -113,7 +114,7 @@ export const SidebarLayout: React.FC<SidebarLayoutProps> = ({
   const [rollNumber, setRollNumber] = useState<string>(() => rollStorage.get());
   const [demoStatus, setDemoStatus] = useState<DemoStatus | null>(null);
   const demoRunRef = useRef(0);
-  const [demoNow] = useState(() => Date.now());
+  const demoNow = useNow();
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);

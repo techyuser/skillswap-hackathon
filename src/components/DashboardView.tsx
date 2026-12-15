@@ -1,10 +1,14 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import type { Member, SkillOffer, Booking, CreditTransaction, ActiveTab } from '../types';
-import { Star, ArrowRight, Sparkles, ClipboardList, Wallet, CalendarCheck, ShieldCheck, X, CheckCircle2, Clock, User } from 'lucide-react';
+import { Star, ArrowRight, Sparkles, ClipboardList, Wallet, CalendarCheck, ShieldCheck, X, CheckCircle2, Clock, User, Layers, Award } from 'lucide-react';
 import { avatarGradientFor, getInitials, rollStorage } from './SidebarLayout';
-import { SkillSwap3DScene } from './SkillSwap3DScene';
 import { useGlassTilt } from '../hooks/useGlassTilt';
+import { useNow } from '../hooks/useNow';
 import { store } from '../services/store';
+
+const SkillSwap3DScene = lazy(() =>
+  import('./SkillSwap3DScene').then(m => ({ default: m.SkillSwap3DScene }))
+);
 
 interface DashboardViewProps {
   currentMember: Member;
@@ -26,7 +30,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onSelectOffer,
   showToast,
 }) => {
-  const [now] = useState(() => Date.now());
+  const now = useNow();
   const [rollNumber, setRollNumber] = useState<string>(() => rollStorage.get());
   const [tempRoll, setTempRoll] = useState<string>(() => rollStorage.get());
   const rollInputRef = useRef<HTMLInputElement>(null);
@@ -68,6 +72,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }, [offers, now]);
 
   const completedExchanges = bookings.filter(b => b.status === 'Completed').length;
+
+  const categoryBreakdown = useMemo(() => {
+    const counts = new Map<string, number>();
+    offers.forEach(o => counts.set(o.category, (counts.get(o.category) ?? 0) + 1));
+    return Array.from(counts.entries())
+      .map(([category, count]) => ({ category, count }))
+      .sort((a, b) => b.count - a.count);
+  }, [offers]);
 
   // ---- Demo banner state (live: flips as soon as the demo seed is loaded) ----
   const activeBookings = bookings.filter(b => b.learnerId === currentMember.id && b.status === 'Booked').length;
@@ -156,7 +168,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* ================= HERO WITH 3D CANVAS ================= */}
       <section className="hero-banner-3d relative overflow-hidden rounded-3xl p-8 lg:p-12 shadow-2xl" aria-label="SkillSwap Introduction">
         <div className="absolute inset-0 opacity-90 pointer-events-none" aria-hidden="true">
-          <SkillSwap3DScene className="w-full h-full" />
+          <Suspense fallback={null}>
+            <SkillSwap3DScene className="w-full h-full" />
+          </Suspense>
         </div>
         {/* Legibility veil: keeps canvas energy on the right, copy crisp on the left */}
         <div className="absolute inset-0 pointer-events-none bg-gradient-to-r from-slate-950/55 via-slate-900/35 to-transparent" aria-hidden="true" />
@@ -242,7 +256,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 Test the complete Problem Statement in 60 seconds
               </h3>
               <p className="text-secondary-t text-[0.94rem] leading-relaxed mt-2 max-w-2xl">
-                One click loads a fully reconciled demo state (Alex with 2 credits &amp; 3 active bookings, fully-booked offers, overlap traps, refund windows, and mentor completion flows) and walks you through all 5 modules step-by-step. Perfect for live evaluation at a glance.
+                One click loads a fully reconciled demo state (Aarav Mehta with 2 credits &amp; 3 active bookings, fully-booked offers, overlap traps, refund windows, and mentor completion flows) and walks you through all 5 modules step-by-step. Perfect for live evaluation at a glance.
               </p>
               <div className="flex items-center gap-2 mt-3 text-[0.82rem] font-semibold" aria-live="polite">
                 {isDemoLoaded ? (
@@ -277,27 +291,76 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* ================= KPI GRID (Glass) ================= */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Platform Snapshot">
-        <div className="glass-card rounded-2xl p-5">
-          <div className="text-[0.78rem] font-semibold text-muted-t">Active Member Balance</div>
-          <div className="font-display text-[1.7rem] font-extrabold text-indigo-700 dark:text-indigo-400 mt-1 tnum">{currentMember.credits} Credits</div>
-          <div className="text-[0.8rem] text-muted-t mt-0.5 truncate">{currentMember.name} • 10 cr initial</div>
+        <div onPointerMove={tilt.onMove} onPointerLeave={tilt.onLeave} className="glass-card tilt-card rounded-2xl p-5 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[0.78rem] font-semibold text-muted-t">Active Member Balance</div>
+            <div className="font-display text-[1.7rem] font-extrabold text-indigo-700 dark:text-indigo-400 mt-1 tnum">{currentMember.credits} Credits</div>
+            <div className="text-[0.8rem] text-muted-t mt-0.5 truncate">{currentMember.name} • 10 cr initial</div>
+          </div>
+          <span className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-t shrink-0">
+            <Wallet className="w-5 h-5" />
+          </span>
         </div>
-        <div className="glass-card rounded-2xl p-5">
-          <div className="text-[0.78rem] font-semibold text-muted-t">Marketplace Offers</div>
-          <div className="font-display text-[1.7rem] font-extrabold text-primary-t mt-1 tnum">{offers.length}</div>
-          <div className="text-[0.8rem] text-muted-t mt-0.5">Across 7 skill categories</div>
+        <div onPointerMove={tilt.onMove} onPointerLeave={tilt.onLeave} className="glass-card tilt-card rounded-2xl p-5 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[0.78rem] font-semibold text-muted-t">Marketplace Offers</div>
+            <div className="font-display text-[1.7rem] font-extrabold text-primary-t mt-1 tnum">{offers.length}</div>
+            <div className="text-[0.8rem] text-muted-t mt-0.5">Across {categoryBreakdown.length} skill categories</div>
+          </div>
+          <span className="w-10 h-10 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center text-violet-600 dark:text-violet-400 shrink-0">
+            <Layers className="w-5 h-5" />
+          </span>
         </div>
-        <div className="glass-card rounded-2xl p-5">
-          <div className="text-[0.78rem] font-semibold text-muted-t">Open Future Slots</div>
-          <div className="font-display text-[1.7rem] font-extrabold text-primary-t mt-1 tnum">{openFutureSlots}</div>
-          <div className="text-[0.8rem] text-muted-t mt-0.5">Bookable next 7 days</div>
+        <div onPointerMove={tilt.onMove} onPointerLeave={tilt.onLeave} className="glass-card tilt-card rounded-2xl p-5 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[0.78rem] font-semibold text-muted-t">Open Future Slots</div>
+            <div className="font-display text-[1.7rem] font-extrabold text-primary-t mt-1 tnum">{openFutureSlots}</div>
+            <div className="text-[0.8rem] text-muted-t mt-0.5">Bookable next 7 days</div>
+          </div>
+          <span className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-600 dark:text-cyan-400 shrink-0">
+            <CalendarCheck className="w-5 h-5" />
+          </span>
         </div>
-        <div className="glass-card rounded-2xl p-5">
-          <div className="text-[0.78rem] font-semibold text-muted-t">Completed Exchanges</div>
-          <div className="font-display text-[1.7rem] font-extrabold text-primary-t mt-1 tnum">{completedExchanges}</div>
-          <div className="text-[0.8rem] text-muted-t mt-0.5">Verified peer sessions</div>
+        <div onPointerMove={tilt.onMove} onPointerLeave={tilt.onLeave} className="glass-card tilt-card rounded-2xl p-5 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[0.78rem] font-semibold text-muted-t">Completed Exchanges</div>
+            <div className="font-display text-[1.7rem] font-extrabold text-primary-t mt-1 tnum">{completedExchanges}</div>
+            <div className="text-[0.8rem] text-muted-t mt-0.5">Verified peer sessions</div>
+          </div>
+          <span className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-700 dark:text-emerald-400 shrink-0">
+            <Award className="w-5 h-5" />
+          </span>
         </div>
       </section>
+
+      {/* ================= CATEGORY DISTRIBUTION VISUALIZATION ================= */}
+      {categoryBreakdown.length > 0 && (
+        <section className="glass-panel rounded-2xl p-5" aria-label="Skill category distribution">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 className="text-primary-t font-bold text-sm">Marketplace depth by category</h3>
+            <span className="text-xs text-muted-t tnum">{offers.length} total offers</span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {categoryBreakdown.map(({ category, count }) => {
+              const pct = Math.round((count / Math.max(offers.length, 1)) * 100);
+              return (
+                <div key={category} className="glass-well rounded-xl px-3 py-2.5">
+                  <div className="flex items-center justify-between text-xs font-semibold">
+                    <span className="text-primary-t truncate">{category}</span>
+                    <span className="text-indigo-t font-bold tnum">{count}</span>
+                  </div>
+                  <div className="mt-2 h-1.5 w-full rounded-full bg-indigo-500/15 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-500"
+                      style={{ width: `${Math.max(pct, 12)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
 
       {/* ================= HOW IT WORKS ================= */}
@@ -316,10 +379,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </section>
 
       {/* ================= HOME PANELS ================= */}
-      <section className="grid md:grid-cols-3 gap-4" aria-label="Personal highlights">
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4" aria-label="Personal highlights">
 
         {/* Upcoming sessions agenda */}
-        <article className="glass-card rounded-2xl p-5">
+        <article className="glass-card rounded-2xl p-5 min-w-0">
           <h3 className="text-primary-t font-bold text-base mb-3.5">Upcoming sessions</h3>
           {upcomingSessions.length > 0 ? (
             <ul className="flex flex-col gap-2.5">
@@ -348,7 +411,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </article>
 
         {/* Recommendations */}
-        <article className="glass-card rounded-2xl p-5">
+        <article className="glass-card rounded-2xl p-5 min-w-0">
           <h3 className="text-primary-t font-bold text-base mb-3.5">{hasHistory ? 'Recommended from your bookings' : 'Popular right now'}</h3>
           {recommendedSkills.length > 0 ? (
             <ul className="flex flex-col gap-2.5">
@@ -376,7 +439,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </article>
 
         {/* Top mentors leaderboard */}
-        <article className="glass-card rounded-2xl p-5">
+        <article className="glass-card rounded-2xl p-5 min-w-0">
           <h3 className="text-primary-t font-bold text-base mb-3.5">Top mentors</h3>
           <ul className="flex flex-col gap-2.5">
             {topMentors.map(({ member, completed }, i) => (

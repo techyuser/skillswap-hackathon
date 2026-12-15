@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import type { SkillOffer, Category, SkillLevel, Member } from '../types';
 import { Search, Star, SlidersHorizontal } from 'lucide-react';
 import { avatarGradientFor, getInitials } from './SidebarLayout';
+import { useNow } from '../hooks/useNow';
 
 interface MarketplaceViewProps {
   offers: SkillOffer[];
@@ -28,7 +29,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({ offers, curren
   const [selectedLevel, setSelectedLevel] = useState<string>('All');
   const [sortBy, setSortBy] = useState<SortBy>('rating-desc');
 
-  const [now] = useState(() => Date.now());
+  const now = useNow();
 
   const filteredOffers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -149,7 +150,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({ offers, curren
                 key={offer.id}
                 data-demo={fullyBooked ? 'offer-full' : `offer-${offer.id}`}
                 className={`glass-card rounded-2xl p-5 flex flex-col ${
-                  fullyBooked ? 'opacity-75 saturate-50' : ''
+                  fullyBooked ? 'opacity-75 saturate-50' : 'hover:-translate-y-0.5'
                 }`}
               >
                 <div className="flex items-center gap-1.5 flex-wrap mb-3">

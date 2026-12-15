@@ -35,6 +35,9 @@ const loadInitialState = (): AppState => {
 let state: AppState = loadInitialState();
 const listeners = new Set<() => void>();
 
+let seq = 0;
+const nextId = (prefix: string) => `${prefix}-${Date.now()}-${++seq}`;
+
 const persist = () => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -49,11 +52,11 @@ const persist = () => {
  * every problem-statement scenario at a glance.
  *
  * Actors (relative to current member m1 Aarav Mehta):
- *  - m1 (Alex)  — 2 credits, 3 active bookings (one within 1h = 50% refund,
- *                 one 5h away = 100% refund, one future), 1 completed unrated,
- *                 1 completed rated. Self-offer present for self-book block.
- *  - m2 (Maya)  — 4 credits (insufficient for the 5-credit offer found in
- *                 marketplace), owns the 5-credit offer.
+ *  - m1 (Aarav)  — 2 credits, 3 active bookings (one within 1h = 50% refund,
+ *                  one 5h away = 100% refund, one future), 1 completed unrated,
+ *                  1 completed rated. Self-offer present for self-book block.
+ *  - m2 (Ananya) — 4 credits (insufficient for the 5-credit offer found in
+ *                  marketplace), owns the 5-credit offer.
  *  - m3 (Arjun)  — mentor for the app-created offer used in completion flow.
  *
  * All balances reconcile: credits = 10 + sum(ledger) for every member.
@@ -365,10 +368,10 @@ export function buildDemoState(): AppState {
     { id: 'tx-demo-m1-2', memberId: 'm1', type: 'booking', amount: -3, description: 'Booked: Mindfulness & Deep Work Protocols for Engineers', timestamp: hoursFromNow(-2), sessionId: 'bk-demo-b' },
     { id: 'tx-demo-m1-3', memberId: 'm1', type: 'booking', amount: -3, description: 'Booked: Cinematic Micro-Interactions & Framer Motion', timestamp: hoursFromNow(-2), sessionId: 'bk-demo-c' },
     { id: 'tx-demo-m1-6', memberId: 'm1', type: 'booking', amount: -3, description: 'Booked: Cinematic Micro-Interactions & Framer Motion', timestamp: hoursFromNow(-28), sessionId: 'bk-demo-rated' },
-    // m2: 10 -6(prior bookings) -3(rated session) +5(prior mentor earnings) = 4 (insufficient-credits demo)
-    { id: 'tx-demo-m2-0', memberId: 'm2', type: 'booking', amount: -6, description: 'Prior bookings (seeded demo balance)', timestamp: hoursFromNow(-24) },
-    { id: 'tx-demo-m2-1', memberId: 'm2', type: 'booking', amount: -3, description: 'Booked: Cinematic Micro-Interactions & Framer Motion', timestamp: hoursFromNow(-28), sessionId: 'bk-demo-rated' },
-    { id: 'tx-demo-m2-2', memberId: 'm2', type: 'earning', amount: 5, description: 'Completed Session (Mentor): Prior mentee session', timestamp: hoursFromNow(-30) },
+    // m2: 10 -11(prior bookings) +3(mentor earning for bk-demo-rated) +2(prior mentor earning) = 4 (insufficient-credits demo)
+    { id: 'tx-demo-m2-0', memberId: 'm2', type: 'booking', amount: -11, description: 'Prior bookings (seeded demo balance)', timestamp: hoursFromNow(-24) },
+    { id: 'tx-demo-m2-1', memberId: 'm2', type: 'earning', amount: 3, description: 'Completed Session (Mentor): Cinematic Micro-Interactions & Framer Motion', timestamp: hoursFromNow(-26), sessionId: 'bk-demo-rated' },
+    { id: 'tx-demo-m2-2', memberId: 'm2', type: 'earning', amount: 2, description: 'Completed Session (Mentor): Prior mentee session', timestamp: hoursFromNow(-30) },
     // m3: 10 + 0 = 10 (mentor for the completion flow — completes +3 on demo)
     // m4: 10 -3(started) -3(future) -3(unrated) +9(prior earnings) = 10
     { id: 'tx-demo-m4-1', memberId: 'm4', type: 'booking', amount: -3, description: 'Booked: Docker, Kubernetes & Cloud Native Deployment', timestamp: hoursFromNow(-3), sessionId: 'bk-demo-started' },
@@ -430,6 +433,10 @@ export const store = {
     const slot = offer.slots.find(s => s.id === slotId);
     if (!slot || slot.isBooked) return { success: false, error: 'Selected time slot is unavailable or already booked.' };
 
+    if (new Date(slot.startTime).getTime() <= Date.now()) {
+      return { success: false, error: 'Cannot book a past time slot.' };
+    }
+
     if (offer.mentorId === currentMember.id) {
       return { success: false, error: 'Self-booking violation: You cannot book your own skill offer.' };
     }
@@ -459,7 +466,7 @@ export const store = {
     slot.isBooked = true;
     slot.bookedByMemberId = currentMember.id;
 
-    const bookingId = `bk-${Date.now()}`;
+    const bookingId = nextId('bk');
     const newBooking: Booking = {
       id: bookingId,
       offerId: offer.id,
@@ -481,7 +488,7 @@ export const store = {
 
     // Create ledger transaction
     const newTx: CreditTransaction = {
-      id: `tx-${Date.now()}`,
+      id: nextId('tx'),
       memberId: currentMember.id,
       type: 'booking',
       amount: -offer.creditCost,
@@ -534,7 +541,7 @@ export const store = {
     if (refundAmount > 0) {
       currentMember.credits += refundAmount;
       const refundTx: CreditTransaction = {
-        id: `tx-ref-${Date.now()}`,
+        id: nextId('tx-ref'),
         memberId: currentMember.id,
         type: 'refund',
         amount: refundAmount,
@@ -575,7 +582,7 @@ export const store = {
       mentor.sessionsCompletedCount += 1;
 
       const earnTx: CreditTransaction = {
-        id: `tx-earn-${Date.now()}`,
+        id: nextId('tx-earn'),
         memberId: mentor.id,
         type: 'earning',
         amount: booking.creditCost,
@@ -595,6 +602,14 @@ export const store = {
     const booking = state.bookings.find(b => b.id === bookingId);
     if (!booking) return { success: false, error: 'Booking not found.' };
     if (booking.status !== 'Completed') return { success: false, error: 'Can only rate completed sessions.' };
+
+    const currentMember = this.getCurrentMember();
+    if (booking.learnerId !== currentMember.id) {
+      return { success: false, error: 'Only the learner who attended this session can rate it.' };
+    }
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return { success: false, error: 'Rating must be a whole number between 1 and 5.' };
+    }
     if (booking.rating) return { success: false, error: 'Duplicate rating blocked: This session has already been rated.' };
 
     booking.rating = rating;
@@ -632,7 +647,7 @@ export const store = {
       return { success: false, error: 'Credit cost must be between 1 and 5.' };
     }
 
-    const offerId = `off-${Date.now()}`;
+    const offerId = nextId('off');
     const slots: TimeSlot[] = data.slotTimes.map((st, idx) => ({
       id: `slot-${offerId}-${idx}`,
       offerId,

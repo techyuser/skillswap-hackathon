@@ -3,6 +3,7 @@ import type { Member, SkillOffer, Booking, Category, SkillLevel } from '../types
 import { store } from '../services/store';
 import { Plus, CheckCircle2, Calendar, X, BookOpen, AlertTriangle, Clock, Save } from 'lucide-react';
 import { avatarGradientFor, getInitials } from './SidebarLayout';
+import { useNow } from '../hooks/useNow';
 
 interface MentorDeskViewProps {
   currentMember: Member;
@@ -35,7 +36,7 @@ export const MentorDeskView: React.FC<MentorDeskViewProps> = ({
   showToast,
 }) => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [now] = useState(() => Date.now());
+  const now = useNow();
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<Category>('Tech');
@@ -92,6 +93,11 @@ export const MentorDeskView: React.FC<MentorDeskViewProps> = ({
   const readyCount = receivedBookings.filter(
     b => b.status === 'Booked' && now >= new Date(b.startTime).getTime()
   ).length;
+
+  const memberNameById = useMemo(
+    () => new Map(store.getState().members.map(m => [m.id, m.name])),
+    []
+  );
 
   const handleCreateOffer = (e: React.FormEvent) => {
     e.preventDefault();
@@ -200,7 +206,9 @@ export const MentorDeskView: React.FC<MentorDeskViewProps> = ({
                       <span className={`text-[0.7rem] font-bold px-2.5 py-1 rounded-full border backdrop-blur-md ${statusBadge(booking.status)}`}>
                         {booking.status}
                       </span>
-                      <span className="text-[11px] font-mono text-muted-t">Learner: {booking.learnerId}</span>
+                      <span className="text-xs font-semibold text-secondary-t">
+                        Learner: {memberNameById.get(booking.learnerId) ?? booking.learnerId}
+                      </span>
                     </div>
                     <p className="text-primary-t font-bold text-[0.95rem] mt-1.5 truncate">{booking.title}</p>
                     <p className="text-muted-t text-xs mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">

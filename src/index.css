@@ -198,10 +198,17 @@
   box-shadow: var(--glass-highlight), var(--shadow-glass);
   transition: transform 0.35s var(--ease-out-expo), box-shadow 0.35s var(--ease-out-expo), border-color 0.2s ease;
 }
+.glass-card:hover {
+  border-color: rgba(129, 140, 248, 0.38);
+  box-shadow: var(--glass-highlight), var(--shadow-glass-lg);
+}
 [data-theme="dark"] .glass-card {
   background:
     linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0) 42%),
     var(--glass-fill);
+}
+[data-theme="dark"] .glass-card:hover {
+  border-color: rgba(167, 139, 250, 0.42);
 }
 
 .glass-well {
@@ -280,6 +287,7 @@
     radial-gradient(60% 90% at 88% 10%, rgba(167, 139, 250, 0.45) 0%, rgba(167, 139, 250, 0) 60%),
     radial-gradient(50% 80% at 5% 100%, rgba(56, 189, 238, 0.22) 0%, rgba(56, 189, 238, 0) 60%),
     linear-gradient(135deg, #18163f 0%, #312e81 48%, #5b21b6 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), var(--shadow-3d);
 }
 .hero-banner::before, .hero-banner-3d::before {
   content: '';
@@ -350,8 +358,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 }
 .pop-in { animation: pop-in 0.25s var(--ease-spring); }
 
+@keyframes view-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.view-enter { animation: view-enter 0.24s var(--ease-out-expo); }
+
 @media (prefers-reduced-motion: reduce) {
-  .toast-in, .modal-in, .pop-in {
+  .toast-in, .modal-in, .pop-in, .view-enter {
     animation: none;
   }
   *, *::before, *::after {

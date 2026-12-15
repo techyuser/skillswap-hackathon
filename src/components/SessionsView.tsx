@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import type { Booking, Member } from '../types';
 import { store } from '../services/store';
 import { Calendar, Star, XCircle, CheckCircle2 } from 'lucide-react';
+import { useNow } from '../hooks/useNow';
 
 interface SessionsViewProps {
   bookings: Booking[];
@@ -34,7 +35,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMem
   const [reviewComment, setReviewComment] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
 
-  const [now] = useState(() => Date.now());
+  const now = useNow();
 
   const memberBookings = useMemo(
     () => bookings.filter(b => b.learnerId === currentMember.id),

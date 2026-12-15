@@ -156,11 +156,11 @@ export const SkillSwap3DScene: React.FC<{ className?: string }> = ({ className }
     const resizeObserver = new ResizeObserver(onResize);
     resizeObserver.observe(container);
 
-    const clock = new THREE.Clock();
+    const startMs = performance.now();
 
     const animate = () => {
       rafId = requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
+      const t = (performance.now() - startMs) * 0.001;
 
       // Rotate core & rings slowly
       core.rotation.y = t * 0.45;

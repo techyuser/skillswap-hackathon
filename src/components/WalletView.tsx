@@ -142,6 +142,33 @@ export const WalletView: React.FC<WalletViewProps> = ({ currentMember, transacti
                 Refunded {totals.refunded} cr
               </span>
             </div>
+            {(totals.earned + totals.spent + totals.refunded) > 0 && (
+              <div className="mt-4 max-w-md" aria-label="Credit activity proportions">
+                <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden flex gap-0.5 p-0.5 backdrop-blur-sm">
+                  {totals.earned > 0 && (
+                    <div
+                      className="h-full rounded-full bg-emerald-400 transition-all duration-500"
+                      style={{ width: `${(totals.earned / (totals.earned + totals.spent + totals.refunded)) * 100}%` }}
+                      title={`Earned: ${totals.earned} cr`}
+                    />
+                  )}
+                  {totals.spent > 0 && (
+                    <div
+                      className="h-full rounded-full bg-indigo-300 transition-all duration-500"
+                      style={{ width: `${(totals.spent / (totals.earned + totals.spent + totals.refunded)) * 100}%` }}
+                      title={`Spent: ${totals.spent} cr`}
+                    />
+                  )}
+                  {totals.refunded > 0 && (
+                    <div
+                      className="h-full rounded-full bg-cyan-300 transition-all duration-500"
+                      style={{ width: `${(totals.refunded / (totals.earned + totals.spent + totals.refunded)) * 100}%` }}
+                      title={`Refunded: ${totals.refunded} cr`}
+                    />
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
