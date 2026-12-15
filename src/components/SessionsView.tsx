@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { Booking, Member } from '../types';
 import { store } from '../services/store';
-import { Calendar, Star, XCircle, CheckCircle2 } from 'lucide-react';
+import { Calendar, Star, XCircle, CheckCircle2, User } from 'lucide-react';
 import { useNow } from '../hooks/useNow';
 
 interface SessionsViewProps {
@@ -40,6 +40,11 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMem
   const memberBookings = useMemo(
     () => bookings.filter(b => b.learnerId === currentMember.id),
     [bookings, currentMember.id]
+  );
+
+  const mentorNameById = useMemo(
+    () => new Map(store.getState().members.map(m => [m.id, m.name])),
+    []
   );
 
   const counts = useMemo(() => ({
@@ -179,6 +184,10 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMem
 
                   <h3 className="text-primary-t font-bold text-base mt-2 truncate">{booking.title}</h3>
                   <p className="text-muted-t text-sm mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span className="inline-flex items-center gap-1.5">
+                      <User className="w-4 h-4 text-violet-500" />
+                      Mentor: {mentorNameById.get(booking.mentorId) ?? booking.mentorId}
+                    </span>
                     <span className="inline-flex items-center gap-1.5">
                       <Calendar className="w-4 h-4 text-indigo-500" />
                       {formatWhen(booking.startTime)}

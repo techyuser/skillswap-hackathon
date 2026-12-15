@@ -85,6 +85,7 @@ test('bookSession enforces past-slot, self-booking, insufficient credits, max-3,
   store.setCurrentMember('m2');
   const validRes = store.bookSession('off-more-1', 'slot-more-1a');
   assert.equal(validRes.success, true);
+  assert.match(validRes.bookingId ?? '', /^bk-/);
   assert.equal(store.getCurrentMember().credits, 2); // 4 - 2 = 2
   assertAllLedgersReconciled();
 });

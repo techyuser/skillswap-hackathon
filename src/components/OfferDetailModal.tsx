@@ -30,6 +30,7 @@ export const OfferDetailModal: React.FC<OfferDetailModalProps> = ({
   const [isBooking, setIsBooking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bookingSuccess, setBookingSuccess] = useState(false);
+  const [confirmedBookingId, setConfirmedBookingId] = useState<string | null>(null);
 
   const now = useNow();
 
@@ -55,6 +56,7 @@ export const OfferDetailModal: React.FC<OfferDetailModalProps> = ({
     window.setTimeout(() => {
       const result = store.bookSession(offer.id, selectedSlotId);
       if (result.success) {
+        setConfirmedBookingId(result.bookingId ?? null);
         setBookingSuccess(true);
         window.setTimeout(() => {
           onSuccess();
@@ -83,7 +85,12 @@ export const OfferDetailModal: React.FC<OfferDetailModalProps> = ({
             <CheckCircle2 className="w-9 h-9 text-emerald-700 dark:text-emerald-400" />
           </div>
           <h3 className="text-primary-t font-extrabold text-xl mt-5">Booking confirmed</h3>
-          <p className="text-secondary-t text-sm mt-1.5 leading-relaxed">
+          {confirmedBookingId && (
+            <p className="mt-2 inline-block px-3 py-1 rounded-full glass-well text-[11px] font-mono font-bold text-indigo-t">
+              Booking ID: {confirmedBookingId}
+            </p>
+          )}
+          <p className="text-secondary-t text-sm mt-2 leading-relaxed">
             <span className="font-bold text-primary-t">{offer.title}</span> is scheduled.
             {selectedSlot && (
               <> {formatSlot(selectedSlot.startTime).day} at {formatSlot(selectedSlot.startTime).time}.</>

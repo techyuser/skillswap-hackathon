@@ -425,7 +425,7 @@ export const store = {
   },
 
   // Business Logic: Book Session
-  bookSession(offerId: string, slotId: string): { success: boolean; error?: string } {
+  bookSession(offerId: string, slotId: string): { success: boolean; bookingId?: string; error?: string } {
     const currentMember = this.getCurrentMember();
     const offer = state.offers.find(o => o.id === offerId);
     if (!offer) return { success: false, error: 'Offer not found.' };
@@ -499,7 +499,7 @@ export const store = {
     state.transactions.unshift(newTx);
 
     persist();
-    return { success: true };
+    return { success: true, bookingId };
   },
 
   // Business Logic: Cancel Session & Refund
