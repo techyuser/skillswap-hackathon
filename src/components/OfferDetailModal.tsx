@@ -3,7 +3,6 @@ import type { SkillOffer, Member } from '../types';
 import { store } from '../services/store';
 import { X, Star, Calendar, Info, ShieldCheck, CheckCircle2, AlertTriangle, Clock, Coins } from 'lucide-react';
 import { avatarGradientFor, getInitials } from './SidebarLayout';
-import confetti from 'canvas-confetti';
 
 interface OfferDetailModalProps {
   offer: SkillOffer;
@@ -56,12 +55,6 @@ export const OfferDetailModal: React.FC<OfferDetailModalProps> = ({
       const result = store.bookSession(offer.id, selectedSlotId);
       if (result.success) {
         setBookingSuccess(true);
-        confetti({
-          particleCount: 150,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ['#4f46e5', '#7c3aed', '#f59e0b'],
-        });
         window.setTimeout(() => {
           onSuccess();
           onClose();

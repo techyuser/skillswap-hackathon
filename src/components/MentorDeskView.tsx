@@ -3,7 +3,6 @@ import type { Member, SkillOffer, Booking, Category, SkillLevel } from '../types
 import { store } from '../services/store';
 import { Plus, CheckCircle2, Calendar, X, BookOpen, AlertTriangle, Clock, Save } from 'lucide-react';
 import { avatarGradientFor, getInitials } from './SidebarLayout';
-import confetti from 'canvas-confetti';
 
 interface MentorDeskViewProps {
   currentMember: Member;
@@ -121,7 +120,6 @@ export const MentorDeskView: React.FC<MentorDeskViewProps> = ({
     });
 
     if (result.success) {
-      confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 }, colors: ['#4f46e5', '#7c3aed', '#22d3ee'] });
       store.clearOfferDraft();
       setIsCreateModalOpen(false);
       setTitle('');
@@ -139,7 +137,6 @@ export const MentorDeskView: React.FC<MentorDeskViewProps> = ({
   const handleCompleteSession = (booking: Booking) => {
     const res = store.completeSession(booking.id);
     if (res.success) {
-      confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 }, colors: ['#059669', '#0891b2', '#4f46e5'] });
       onRefresh();
       showToast?.(`Session completed — ${booking.creditCost} credits earned.`, 'success');
     } else {

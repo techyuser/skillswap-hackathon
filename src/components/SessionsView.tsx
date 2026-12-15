@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import type { Booking, Member } from '../types';
 import { store } from '../services/store';
 import { Calendar, Star, XCircle, CheckCircle2 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 
 interface SessionsViewProps {
   bookings: Booking[];
@@ -89,7 +88,6 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMem
   const handleRateSubmit = (bookingId: string) => {
     const res = store.rateSession(bookingId, ratingScore, reviewComment.trim() || undefined);
     if (res.success) {
-      confetti({ particleCount: 100, spread: 60, origin: { y: 0.6 }, colors: ['#4f46e5', '#7c3aed', '#f59e0b'] });
       setRatingModalBookingId(null);
       setReviewComment('');
       onRefresh();

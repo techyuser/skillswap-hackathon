@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   X, Play, Square, CheckCircle2, AlertTriangle, Star, RotateCcw,
-  ChevronLeft, ChevronRight, Sparkles, Ban, RefreshCw, GraduationCap, CalendarCheck,
+  ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Sparkles, Ban, RefreshCw, GraduationCap, CalendarCheck,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import { store } from '../services/store';
 import type { ActiveTab, Booking, Member } from '../types';
 
@@ -31,17 +30,21 @@ const spotlight = (testId: string) => {
   if (!el) return false;
   el.classList.add('demo-spotlight');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   return true;
 };
 
 const wait = (ms: number) => new Promise<void>(r => window.setTimeout(r, ms));
+
+const NAV_SETTLE_MS = 1100; // page switch + spotlight settle before the action
+const STEP_BEAT_MS = 3400; // human pace: spotlight lands, user reads, action fires, user reads result
 
 export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigate, onSwitchMember, showToast }) => {
   const [activeStep, setActiveStep] = useState(0);
   const [, setTick] = useState(0);
   const [attempts, setAttempts] = useState<Record<string, Attempt>>({});
   const [playing, setPlaying] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const playingRef = useRef(false);
   const [now] = useState(() => Date.now());
 
@@ -59,12 +62,6 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
 
   const setAttempt = (key: string, ok: boolean, message: string) =>
     setAttempts(prev => ({ ...prev, [key]: { ok, message } }));
-
-  const fireConfetti = () => {
-    try {
-      confetti({ particleCount: 110, spread: 75, origin: { y: 0.65 }, colors: ['#4f46e5', '#7c3aed', '#f59e0b', '#10b981'] });
-    } catch { /* decorative only */ }
-  };
 
   // Mount: load demo state if absent (stale localStorage gets refreshed),
   // subscribe for live evidence, clear spotlight on unmount.
@@ -86,7 +83,7 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
 
   const goTo = async (tab: ActiveTab, testId?: string) => {
     onNavigate(tab);
-    await wait(480);
+    await wait(NAV_SETTLE_MS);
     if (testId) spotlight(testId);
   };
 
@@ -112,7 +109,6 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
     }
     const res = store.bookSession(target.id, slot.id);
     if (res.success) {
-      fireConfetti();
       setAttempt('book', true, `Booked "${target.title}" for ${target.creditCost} credits as ${me.name}. Watch the wallet pill drop and the new ledger entry appear in Wallet.`);
       showToast(`Live booking: ${me.name} booked "${target.title}" (−${target.creditCost} cr).`, 'success');
     } else {
@@ -157,7 +153,6 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
   const performComplete = () => {
     const res = store.completeSession('bk-demo-started');
     if (res.success) {
-      fireConfetti();
       const liam = store.getState().members.find(m => m.id === 'm3');
       setAttempt('complete', true, `Completed live — Liam earned 3 credits (balance now ${liam?.credits ?? '?'} cr). Credits moved only because the session had started.`);
       showToast('Live completion: Liam earned 3 credits.', 'success');
@@ -169,7 +164,6 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
   const performRate = () => {
     const res = store.rateSession('bk-demo-unrated', 5, 'Live demo rating — clear, practical, excellent.');
     if (res.success) {
-      fireConfetti();
       const offer = store.getState().offers.find(o => o.id === 'off-own');
       setAttempt('rate', true, `Rated 5 stars live — "Advanced React 19" now averages ${offer?.rating.toFixed(1)} across ${offer?.reviewCount} reviews.`);
       showToast('Live rating recorded — offer average updated.', 'success');
@@ -198,11 +192,12 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
     if (playing) { stopPlaying(); return; }
     playingRef.current = true;
     setPlaying(true);
-    const beat = async () => { await wait(1500); return playingRef.current; };
+    setCollapsed(false);
+    const beat = async () => { await wait(STEP_BEAT_MS); return playingRef.current; };
     try {
       setActiveStep(0);
       if (!isDemoLoaded(store.getState())) store.loadDemoState();
-      await wait(600);
+      await wait(1500);
       if (!playingRef.current) return;
 
       setActiveStep(1);
@@ -326,7 +321,7 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
   const AttemptView = ({ a }: { a?: Attempt }) => {
     if (!a) return null;
     return (
-      <div className={`flex items-start gap-2 rounded-xl px-3 py-2.5 text-sm font-medium ${a.ok ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-red-500/10 text-red-600 dark:text-red-300'}`}>
+      <div className={`flex items-start gap-2 rounded-xl px-2.5 py-2 text-[0.8rem] font-medium ${a.ok ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-red-500/10 text-red-600 dark:text-red-300'}`}>
         {a.ok
           ? <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
           : <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />}
@@ -336,7 +331,7 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
   };
 
   const ActionBtn = ({ onClick, icon, children }: { onClick: () => void; icon?: React.ReactNode; children: React.ReactNode }) => (
-    <button type="button" onClick={onClick} className="press inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold shadow-lg shadow-indigo-600/25">
+    <button type="button" onClick={onClick} className="press inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-[0.72rem] font-bold shadow-lg shadow-indigo-600/25">
       {icon}{children}
     </button>
   );
@@ -350,8 +345,8 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
 
   const stepBodies: React.ReactNode[] = [
     // 0 — demo state
-    <div className="space-y-3">
-      <p className="text-sm text-secondary-t leading-relaxed">
+    <div className="space-y-2">
+      <p className="text-[0.83rem] text-secondary-t leading-snug">
         The coach loaded the seeded scenario onto this live site (watch the dashboard banner flip to
         “Demo loaded”). Alex holds <strong className="text-primary-t">2 credits</strong> and exactly{' '}
         <strong className="text-primary-t">3 active bookings</strong>; every wallet reconciles to
@@ -365,8 +360,8 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
       </div>
     </div>,
     // 1 — live booking
-    <div className="space-y-3">
-      <p className="text-sm text-secondary-t leading-relaxed">
+    <div className="space-y-2">
+      <p className="text-[0.83rem] text-secondary-t leading-snug">
         Switch to Liam (10 cr) and book a real slot through the store's own validation — credits deduct
         immediately and a ledger entry lands in Wallet. The card behind this coach spotlights the offer.
       </p>
@@ -375,15 +370,15 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
         <ActionBtn onClick={() => { void switchAndGo('m3', 'marketplace', 'offer-off-more-1'); }} icon={<Play className="w-3.5 h-3.5 fill-white" />}>
           Spotlight Spanish offer as Liam
         </ActionBtn>
-        <button type="button" onClick={() => { onSwitchMember('m3'); performBooking(); }} className="press inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl glass-panel text-xs font-bold text-indigo-t">
+        <button type="button" onClick={() => { onSwitchMember('m3'); performBooking(); }} className="press inline-flex items-center gap-1.5 px-3 py-2 rounded-xl glass-panel text-[0.72rem] font-bold text-indigo-t">
           Book it live now
         </button>
         <BalanceChip m={m3} />
       </div>
     </div>,
     // 2 — insufficient
-    <div className="space-y-3">
-      <p className="text-sm text-secondary-t leading-relaxed">
+    <div className="space-y-2">
+      <p className="text-[0.83rem] text-secondary-t leading-snug">
         Maya has 4 credits; the executive review costs 5. The coach fires the real booking call as Maya —
         read the store's own rejection below, not a claim.
       </p>
@@ -401,8 +396,8 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
       </ActionBtn>
     </div>,
     // 3 — self-booking
-    <div className="space-y-3">
-      <p className="text-sm text-secondary-t leading-relaxed">
+    <div className="space-y-2">
+      <p className="text-[0.83rem] text-secondary-t leading-snug">
         Alex cannot book his own React offer. Firing the real booking call as Alex returns the store's
         self-booking violation.
       </p>
@@ -423,8 +418,8 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
       </ActionBtn>
     </div>,
     // 4 — fully booked
-    <div className="space-y-3">
-      <p className="text-sm text-secondary-t leading-relaxed">
+    <div className="space-y-2">
+      <p className="text-[0.83rem] text-secondary-t leading-snug">
         Elena's LLM offer has zero open slots — the card is ringed behind this coach and its button reads
         FULLY BOOKED. Open slots below are counted live from the store.
       </p>
@@ -443,8 +438,8 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
       </ActionBtn>
     </div>,
     // 5 — limit + overlap
-    <div className="space-y-3">
-      <p className="text-sm text-secondary-t leading-relaxed">
+    <div className="space-y-2">
+      <p className="text-[0.83rem] text-secondary-t leading-snug">
         Alex already holds 3 active bookings — a 4th blocks on the limit. The Rust slot also overlaps
         booking C, so even after a refund frees the limit, the overlap rule blocks it.
       </p>
@@ -469,8 +464,8 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
       </ActionBtn>
     </div>,
     // 6 — refunds (manual real clicks)
-    <div className="space-y-3">
-      <p className="text-sm text-secondary-t leading-relaxed">
+    <div className="space-y-2">
+      <p className="text-[0.83rem] text-secondary-t leading-snug">
         Refunds must be cancelled by the learner, so these happen on the real buttons: open My Sessions as
         Alex and press <strong className="text-primary-t">Cancel</strong>. Mindfulness (+5h) refunds 100%;
         Figma (+1h) refunds 50% floored. Slots reopen instantly and the balance updates live.
@@ -489,8 +484,8 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
       </ActionBtn>
     </div>,
     // 7 — mentor completion
-    <div className="space-y-3">
-      <p className="text-sm text-secondary-t leading-relaxed">
+    <div className="space-y-2">
+      <p className="text-[0.83rem] text-secondary-t leading-snug">
         As Liam (mentor): the future Docker session blocks early completion with the store's real error;
         the session that started 30 min ago completes now and pays Liam +3 credits — watch his chip.
       </p>
@@ -500,15 +495,15 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
         <ActionBtn onClick={() => { onSwitchMember('m3'); void goTo('mentor', 'complete-bk-demo-future'); performCompleteEarly(); }} icon={<Ban className="w-3.5 h-3.5" />}>
           Try completing the future session (blocked)
         </ActionBtn>
-        <button type="button" onClick={() => { onSwitchMember('m3'); void goTo('mentor', 'complete-bk-demo-started'); performComplete(); }} className="press inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl glass-panel text-xs font-bold text-emerald-700 dark:text-emerald-300">
+        <button type="button" onClick={() => { onSwitchMember('m3'); void goTo('mentor', 'complete-bk-demo-started'); performComplete(); }} className="press inline-flex items-center gap-1.5 px-3 py-2 rounded-xl glass-panel text-[0.72rem] font-bold text-emerald-700 dark:text-emerald-300">
           Complete the started session (+3 cr)
         </button>
         <BalanceChip m={m3} />
       </div>
     </div>,
     // 8 — rating once only
-    <div className="space-y-3">
-      <p className="text-sm text-secondary-t leading-relaxed">
+    <div className="space-y-2">
+      <p className="text-[0.83rem] text-secondary-t leading-snug">
         Elena's completed React session is unrated. Rate it 5 stars live through the store — the offer's
         average and review count update — then a second attempt blocks as duplicate.
       </p>
@@ -528,14 +523,14 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
         <ActionBtn onClick={() => { onSwitchMember('m4'); void goTo('sessions'); performRate(); }} icon={<Star className="w-3.5 h-3.5 fill-white" />}>
           Rate 5 stars live as Elena
         </ActionBtn>
-        <button type="button" onClick={performRateAgain} className="press inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl glass-panel text-xs font-bold text-secondary-t">
+        <button type="button" onClick={performRateAgain} className="press inline-flex items-center gap-1.5 px-3 py-2 rounded-xl glass-panel text-[0.72rem] font-bold text-secondary-t">
           Try rating again (blocked)
         </button>
       </div>
     </div>,
     // 9 — persistence
-    <div className="space-y-3">
-      <p className="text-sm text-secondary-t leading-relaxed">
+    <div className="space-y-2">
+      <p className="text-[0.83rem] text-secondary-t leading-snug">
         Everything above lives in <span className="ledger-num text-indigo-t">localStorage</span> under{' '}
         <span className="ledger-num text-indigo-t">skillswap_state_v1</span> ({liveSizeKb} KB, counted live).
         Refresh the page — balances, bookings, ratings and even this state survive. The already-rated
@@ -567,116 +562,121 @@ export const DemoTourModal: React.FC<DemoTourModalProps> = ({ onClose, onNavigat
   ];
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[90] flex justify-center p-3 sm:p-5 pointer-events-none" role="dialog" aria-label="Live demo coach">
-      <div className="modal-in glass-modal pointer-events-auto w-full sm:max-w-lg max-h-[86vh] overflow-y-auto rounded-3xl shadow-2xl">
+    <div className="fixed inset-x-0 bottom-0 z-[90] flex justify-center p-3 pointer-events-none" role="dialog" aria-label="Live demo coach">
+      <div className="modal-in glass-modal pointer-events-auto w-full max-w-[360px] max-h-[62vh] overflow-y-auto rounded-2xl shadow-2xl">
         {/* Header */}
-        <div className="sticky top-0 z-10 flex items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-token backdrop-blur-xl bg-[var(--bg-surface-glass)]">
-          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-md shrink-0">
-            <Sparkles className="w-4 h-4" />
+        <div className="sticky top-0 z-10 flex items-center gap-2 px-3.5 py-2.5 border-b border-token backdrop-blur-xl bg-[var(--bg-surface-glass)]">
+          <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow shrink-0">
+            <Sparkles className="w-3.5 h-3.5" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="font-display font-extrabold text-primary-t text-base leading-tight truncate">Live Demo — watch it happen</h2>
-            <p className="text-xs text-muted-t">
+            <h2 className="font-display font-extrabold text-primary-t text-sm leading-tight truncate">Live Demo — watch it happen</h2>
+            <p className="text-[0.68rem] text-muted-t">
               <span className="ledger-num font-bold text-indigo-t">{verifiedCount}/10</span> live-verified · HACK-2026-SKILLSWAP-09
             </p>
           </div>
           <button
             type="button"
             onClick={() => { void runAutoDemo(); }}
-            className={`press inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold shrink-0 ${playing ? 'bg-red-500 text-white shadow-lg shadow-red-500/30' : 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-600/25'}`}
+            className={`press inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[0.7rem] font-bold shrink-0 ${playing ? 'bg-red-500 text-white shadow-lg shadow-red-500/30' : 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-600/25'}`}
             aria-live="polite"
           >
-            {playing ? <><Square className="w-3.5 h-3.5 fill-white" /> Stop</> : <><Play className="w-3.5 h-3.5 fill-white" /> Play live&nbsp;demo</>}
+            {playing ? <><Square className="w-3 h-3 fill-white" /> Stop</> : <><Play className="w-3 h-3 fill-white" /> Play live demo</>}
           </button>
-          <button type="button" onClick={onClose} aria-label="Close demo coach" className="press w-9 h-9 rounded-xl glass-well flex items-center justify-center text-secondary-t hover:text-primary-t shrink-0">
-            <X className="w-4 h-4" />
+          <button type="button" onClick={() => setCollapsed(c => !c)} aria-label={collapsed ? 'Expand demo coach' : 'Collapse demo coach'} className="press w-7 h-7 rounded-lg glass-well flex items-center justify-center text-secondary-t hover:text-primary-t shrink-0">
+            {collapsed ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+          <button type="button" onClick={onClose} aria-label="Close demo coach" className="press w-7 h-7 rounded-lg glass-well flex items-center justify-center text-secondary-t hover:text-primary-t shrink-0">
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="px-4 sm:px-5 py-4 space-y-4">
-          {/* Progress */}
-          <div>
-            <div className="h-1.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden" role="progressbar" aria-valuenow={verifiedCount} aria-valuemin={0} aria-valuemax={10}>
-              <div className="h-full bg-gradient-to-r from-indigo-600 to-violet-600 rounded-full transition-all duration-500" style={{ width: `${(verifiedCount / 10) * 100}%` }} />
+        {!collapsed && (
+          <div className="px-3.5 py-3 space-y-3">
+            {/* Progress */}
+            <div>
+              <div className="h-1 rounded-full bg-[var(--bg-subtle)] overflow-hidden" role="progressbar" aria-valuenow={verifiedCount} aria-valuemin={0} aria-valuemax={10}>
+                <div className="h-full bg-gradient-to-r from-indigo-600 to-violet-600 rounded-full transition-all duration-500" style={{ width: `${(verifiedCount / 10) * 100}%` }} />
+              </div>
+              <div className="flex flex-wrap gap-1 mt-2" aria-label="Live demo steps">
+                {stepTitles.map((title, i) => (
+                  <button
+                    key={title}
+                    type="button"
+                    title={title}
+                    onClick={() => setActiveStep(i)}
+                    aria-current={i === activeStep ? 'step' : undefined}
+                    className={`press inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[0.68rem] font-bold ${i === activeStep ? 'bg-indigo-600 text-white shadow' : completion[i] ? 'glass-chip text-emerald-700 dark:text-emerald-300' : 'glass-chip text-secondary-t'}`}
+                  >
+                    {completion[i] && <CheckCircle2 className="w-2.5 h-2.5" />}
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-1.5 mt-3" aria-label="Live demo steps">
-              {stepTitles.map((title, i) => (
-                <button
-                  key={title}
-                  type="button"
-                  title={title}
-                  onClick={() => setActiveStep(i)}
-                  aria-current={i === activeStep ? 'step' : undefined}
-                  className={`press inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[0.72rem] font-bold ${i === activeStep ? 'bg-indigo-600 text-white shadow' : completion[i] ? 'glass-chip text-emerald-700 dark:text-emerald-300' : 'glass-chip text-secondary-t'}`}
-                >
-                  {completion[i] && <CheckCircle2 className="w-3 h-3" />}
-                  {i + 1}
-                </button>
-              ))}
+
+            {/* Active step */}
+            <div className="glass-card rounded-xl p-3">
+              <h3 className="font-display font-bold text-primary-t text-[0.95rem]">{activeStep + 1} · {stepTitles[activeStep]}</h3>
+              <div className="mt-2">{stepBodies[activeStep]}</div>
             </div>
-          </div>
 
-          {/* Active step */}
-          <div className="glass-card rounded-2xl p-4">
-            <h3 className="font-display font-bold text-primary-t text-[1.02rem]">{activeStep + 1} · {stepTitles[activeStep]}</h3>
-            <div className="mt-2.5">{stepBodies[activeStep]}</div>
-          </div>
+            <p className="text-[0.68rem] text-muted-t leading-relaxed">
+              Refund cancels happen on the real Cancel buttons because the store requires the learner to
+              cancel — every other beat runs through the same validation you just saw block. Nothing here
+              bypasses the rules engine.
+            </p>
 
-          <p className="text-[0.72rem] text-muted-t leading-relaxed">
-            Refund cancels happen on the real Cancel buttons because the store requires the learner to
-            cancel — every other beat runs through the same validation you just saw block. Nothing here
-            bypasses the rules engine.
-          </p>
-
-          {/* Marks */}
-          <div>
-            <h3 className="font-display font-bold text-primary-t mb-2.5 flex items-center gap-2 text-sm">
-              <GraduationCap className="w-4 h-4 text-indigo-t" /> Where the marks live (100 total)
-            </h3>
-            <div className="space-y-1.5">
-              {marks.map(([label, pts]) => (
-                <div key={label} className="flex items-center gap-2.5">
-                  <span className="text-[0.78rem] font-semibold text-secondary-t w-52 shrink-0 truncate">{label}</span>
-                  <div className="flex-1 h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
-                    <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style={{ width: `${(pts / 20) * 100}%` }} />
+            {/* Marks */}
+            <div>
+              <h3 className="font-display font-bold text-primary-t mb-1.5 flex items-center gap-1.5 text-xs">
+                <GraduationCap className="w-3.5 h-3.5 text-indigo-t" /> Where the marks live (100 total)
+              </h3>
+              <div className="space-y-1">
+                {marks.map(([label, pts]) => (
+                  <div key={label} className="flex items-center gap-2">
+                    <span className="text-[0.7rem] font-semibold text-secondary-t w-40 shrink-0 truncate">{label}</span>
+                    <div className="flex-1 h-1.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+                      <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style={{ width: `${(pts / 20) * 100}%` }} />
+                    </div>
+                    <span className="ledger-num text-[0.68rem] font-bold text-indigo-t w-8 text-right shrink-0">{pts}/20</span>
                   </div>
-                  <span className="ledger-num text-xs font-bold text-indigo-t w-10 text-right shrink-0">{pts}/20</span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
 
-          {/* Footer nav */}
-          <div className="flex items-center justify-between gap-2 pb-1">
-            <button
-              type="button"
-              disabled={activeStep === 0}
-              onClick={() => setActiveStep(s => Math.max(0, s - 1))}
-              className="press inline-flex items-center gap-1 px-3 py-2 rounded-xl glass-panel text-xs font-bold text-secondary-t disabled:opacity-40"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" /> Back
-            </button>
-            <span className="text-xs text-muted-t tnum">Step {activeStep + 1} / 10</span>
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={reloadDemo} className="press inline-flex items-center gap-1.5 px-3 py-2 rounded-xl glass-chip text-xs font-bold text-secondary-t">
-                <RotateCcw className="w-3.5 h-3.5" /> Reload demo state
+            {/* Footer nav */}
+            <div className="flex items-center justify-between gap-2 pb-0.5">
+              <button
+                type="button"
+                disabled={activeStep === 0}
+                onClick={() => setActiveStep(s => Math.max(0, s - 1))}
+                className="press inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-lg glass-panel text-[0.72rem] font-bold text-secondary-t disabled:opacity-40"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" /> Back
               </button>
-              {activeStep < 9 ? (
-                <button
-                  type="button"
-                  onClick={() => setActiveStep(s => Math.min(9, s + 1))}
-                  className="press inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold shadow"
-                >
-                  Next <ChevronRight className="w-3.5 h-3.5" />
+              <span className="text-[0.7rem] text-muted-t tnum">Step {activeStep + 1} / 10</span>
+              <div className="flex items-center gap-1.5">
+                <button type="button" onClick={reloadDemo} className="press inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg glass-chip text-[0.72rem] font-bold text-secondary-t">
+                  <RotateCcw className="w-3 h-3" /> Reload state
                 </button>
-              ) : (
-                <button type="button" onClick={onClose} className="press inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold shadow">
-                  Done — explore freely
-                </button>
-              )}
+                {activeStep < 9 ? (
+                  <button
+                    type="button"
+                    onClick={() => setActiveStep(s => Math.min(9, s + 1))}
+                    className="press inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-[0.72rem] font-bold shadow"
+                  >
+                    Next <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                ) : (
+                  <button type="button" onClick={onClose} className="press inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-[0.72rem] font-bold shadow">
+                    Done — explore freely
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
