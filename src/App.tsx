@@ -4,6 +4,7 @@ import { store } from './services/store';
 import { SidebarLayout, rollStorage, ROLL_STORAGE_KEY, DEFAULT_ROLL_NUMBER } from './components/SidebarLayout';
 import { useNow } from './hooks/useNow';
 import { DashboardView } from './components/DashboardView';
+import { SplashOverlay } from './components/SplashOverlay';
 import { Heart } from 'lucide-react';
 
 const MarketplaceView = lazy(() =>
@@ -77,7 +78,9 @@ function App() {
   ).length;
 
   return (
-    <SidebarLayout
+    <>
+      <SplashOverlay rollNumber={rollNumber} />
+      <SidebarLayout
       activeTab={activeTab}
       setActiveTab={setActiveTab}
       currentMember={currentMember}
@@ -176,6 +179,7 @@ function App() {
         </Suspense>
       )}
     </SidebarLayout>
+    </>
   );
 }
 

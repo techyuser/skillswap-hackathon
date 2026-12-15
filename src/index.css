@@ -364,8 +364,36 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 }
 .view-enter { animation: view-enter 0.24s var(--ease-out-expo); }
 
+/* ---------- First-visit splash animations ---------- */
+@keyframes splash-logo-in {
+  from { opacity: 0; transform: scale(0.75) translateY(10px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes splash-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes splash-orbit {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+@keyframes splash-progress {
+  from { width: 0%; }
+  to   { width: 100%; }
+}
+.splash-logo-in { animation: splash-logo-in 0.55s var(--ease-spring) both; }
+.splash-up-1 { animation: splash-up 0.5s var(--ease-out-expo) 0.12s both; }
+.splash-up-2 { animation: splash-up 0.5s var(--ease-out-expo) 0.22s both; }
+.splash-up-3 { animation: splash-up 0.5s var(--ease-out-expo) 0.32s both; }
+.splash-up-4 { animation: splash-up 0.5s var(--ease-out-expo) 0.42s both; }
+.splash-orbit { animation: splash-orbit 9s linear infinite; }
+.splash-orbit-reverse { animation: splash-orbit 14s linear infinite reverse; }
+.splash-progress { animation: splash-progress 2s var(--ease-out-expo) 0.1s both; }
+
 @media (prefers-reduced-motion: reduce) {
-  .toast-in, .modal-in, .pop-in, .view-enter {
+  .toast-in, .modal-in, .pop-in, .view-enter,
+  .splash-logo-in, .splash-up-1, .splash-up-2, .splash-up-3, .splash-up-4,
+  .splash-orbit, .splash-orbit-reverse, .splash-progress {
     animation: none;
   }
   *, *::before, *::after {
