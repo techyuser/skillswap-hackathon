@@ -219,6 +219,7 @@ export const MentorDeskView: React.FC<MentorDeskViewProps> = ({
                     {isBooked ? (
                       <button
                         type="button"
+                        data-demo={`complete-${booking.id}`}
                         onClick={() => handleCompleteSession(booking)}
                         disabled={!canComplete}
                         title={!canComplete ? 'Cannot complete before the scheduled start time' : 'Mark complete to release credits to your wallet'}

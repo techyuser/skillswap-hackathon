@@ -358,3 +358,20 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Live demo coach spotlight: amber ring around the real UI being demonstrated */
+.demo-spotlight {
+  outline: 3px solid #f59e0b !important;
+  outline-offset: 3px;
+  border-radius: 16px;
+  box-shadow: 0 0 0 7px rgba(245, 158, 11, 0.28) !important;
+  position: relative;
+  z-index: 30;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .demo-spotlight { animation: demo-spot-pulse 1.6s ease-in-out infinite; }
+  @keyframes demo-spot-pulse {
+    0%, 100% { box-shadow: 0 0 0 5px rgba(245,158,11,0.22) !important; }
+    50% { box-shadow: 0 0 0 11px rgba(245,158,11,0.14) !important; }
+  }
+}

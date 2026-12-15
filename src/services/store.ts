@@ -194,8 +194,8 @@ export function buildDemoState(): AppState {
       prerequisites: 'Linux command line basics.',
       createdAt: hoursFromNow(-20),
       slots: [
-        { id: 'slot-demo-started', offerId: demoOfferId, startTime: startedSlotStart, endTime: iso(startedSlotStart, 60), isBooked: true, bookedByMemberId: 'm1' },
-        { id: 'slot-demo-future', offerId: demoOfferId, startTime: futureSlotStart, endTime: iso(futureSlotStart, 60), isBooked: true, bookedByMemberId: 'm1' },
+        { id: 'slot-demo-started', offerId: demoOfferId, startTime: startedSlotStart, endTime: iso(startedSlotStart, 60), isBooked: true, bookedByMemberId: 'm4' },
+        { id: 'slot-demo-future', offerId: demoOfferId, startTime: futureSlotStart, endTime: iso(futureSlotStart, 60), isBooked: true, bookedByMemberId: 'm4' },
       ],
     },
     // --- m1's three active booking offers ---
@@ -297,7 +297,7 @@ export function buildDemoState(): AppState {
   ];
 
   const bookings: Booking[] = [
-    // m1 active ×3 (limit reached — 4th booking must block)
+    // m1 active x3 (limit reached — 4th booking must block)
     {
       id: 'bk-demo-a', offerId: 'off-a', slotId: 'slot-a-1',
       learnerId: 'm1', mentorId: 'm2',
@@ -319,21 +319,6 @@ export function buildDemoState(): AppState {
       creditCost: 3, startTime: slotCStart, endTime: iso(slotCStart, 60),
       status: 'Booked', createdAt: hoursFromNow(-2),
     },
-    // Demo mentor flow: already started (completable NOW as m3) + future (early-complete blocks)
-    {
-      id: 'bk-demo-started', offerId: demoOfferId, slotId: 'slot-demo-started',
-      learnerId: 'm1', mentorId: 'm3',
-      title: 'Docker, Kubernetes & Cloud Native Deployment',
-      creditCost: 3, startTime: startedSlotStart, endTime: iso(startedSlotStart, 60),
-      status: 'Booked', createdAt: hoursFromNow(-3),
-    },
-    {
-      id: 'bk-demo-future', offerId: demoOfferId, slotId: 'slot-demo-future',
-      learnerId: 'm1', mentorId: 'm3',
-      title: 'Docker, Kubernetes & Cloud Native Deployment',
-      creditCost: 3, startTime: futureSlotStart, endTime: iso(futureSlotStart, 60),
-      status: 'Booked', createdAt: hoursFromNow(-3),
-    },
     // Completed + rated (rate-once demo)
     {
       id: 'bk-demo-rated', offerId: 'off-c', slotId: 'slot-c-past',
@@ -343,7 +328,23 @@ export function buildDemoState(): AppState {
       status: 'Completed', rating: 5, reviewComment: 'Excellent session — springs finally clicked.',
       createdAt: hoursFromNow(-28),
     },
-    // Completed + unrated (rate-now demo)
+    // Mentor flow (learner m4, NOT m1 — so m1 holds exactly 3 active bookings):
+    // already started (completable NOW as m3) + future (early-complete blocks)
+    {
+      id: 'bk-demo-started', offerId: demoOfferId, slotId: 'slot-demo-started',
+      learnerId: 'm4', mentorId: 'm3',
+      title: 'Docker, Kubernetes & Cloud Native Deployment',
+      creditCost: 3, startTime: startedSlotStart, endTime: iso(startedSlotStart, 60),
+      status: 'Booked', createdAt: hoursFromNow(-3),
+    },
+    {
+      id: 'bk-demo-future', offerId: demoOfferId, slotId: 'slot-demo-future',
+      learnerId: 'm4', mentorId: 'm3',
+      title: 'Docker, Kubernetes & Cloud Native Deployment',
+      creditCost: 3, startTime: futureSlotStart, endTime: iso(futureSlotStart, 60),
+      status: 'Booked', createdAt: hoursFromNow(-3),
+    },
+    // Completed + unrated (rate-now demo: learner m4 rates mentor m1's own offer)
     {
       id: 'bk-demo-unrated', offerId: 'off-own', slotId: 'slot-own-past',
       learnerId: 'm4', mentorId: 'm1',
@@ -354,25 +355,27 @@ export function buildDemoState(): AppState {
     },
   ];
 
-  // Ledger must reconcile: balance = 10 + Σ(entries) for every member.
+  // Ledger must reconcile: balance = 10 + sum(entries) for every member.
+  // (onboarding is the implicit 10 in the reconciliation formula, so it is
+  //  NOT also listed as a ledger entry — WalletView computes 10 + sum(ledger).)
   const transactions: CreditTransaction[] = [
-    // m1: 10 -2(A) -3(B) -3(C) -3(started) -3(future) -3(rated) +5(earnings) = 2 ✓
-    // (onboarding is the implicit 10 in the reconciliation formula, so it is
-    //  NOT also listed as a ledger entry — WalletView computes 10 + Σledger.)
-    { id: 'tx-demo-m1-0', memberId: 'm1', type: 'earning', amount: 5, description: 'Completed Session (Mentor): Advanced React 19 & Concurrent Mode Mastery', timestamp: hoursFromNow(-49), sessionId: 'bk-demo-unrated' },
+    // m1: 10 -2(A) -3(B) -3(C) -3(rated) +3(earnings for unrated) = 2
+    { id: 'tx-demo-m1-0', memberId: 'm1', type: 'earning', amount: 3, description: 'Completed Session (Mentor): Advanced React 19 & Concurrent Mode Mastery', timestamp: hoursFromNow(-49), sessionId: 'bk-demo-unrated' },
     { id: 'tx-demo-m1-1', memberId: 'm1', type: 'booking', amount: -2, description: 'Booked: Figma Auto-Layout & Design Systems Architecture', timestamp: hoursFromNow(-2), sessionId: 'bk-demo-a' },
     { id: 'tx-demo-m1-2', memberId: 'm1', type: 'booking', amount: -3, description: 'Booked: Mindfulness & Deep Work Protocols for Engineers', timestamp: hoursFromNow(-2), sessionId: 'bk-demo-b' },
     { id: 'tx-demo-m1-3', memberId: 'm1', type: 'booking', amount: -3, description: 'Booked: Cinematic Micro-Interactions & Framer Motion', timestamp: hoursFromNow(-2), sessionId: 'bk-demo-c' },
-    { id: 'tx-demo-m1-4', memberId: 'm1', type: 'booking', amount: -3, description: 'Booked: Docker, Kubernetes & Cloud Native Deployment', timestamp: hoursFromNow(-3), sessionId: 'bk-demo-started' },
-    { id: 'tx-demo-m1-5', memberId: 'm1', type: 'booking', amount: -3, description: 'Booked: Docker, Kubernetes & Cloud Native Deployment', timestamp: hoursFromNow(-3), sessionId: 'bk-demo-future' },
     { id: 'tx-demo-m1-6', memberId: 'm1', type: 'booking', amount: -3, description: 'Booked: Cinematic Micro-Interactions & Framer Motion', timestamp: hoursFromNow(-28), sessionId: 'bk-demo-rated' },
-    // m2: 10 -6 = 4 ✓ (cannot afford the 5-credit offer — insufficient-credits demo)
+    // m2: 10 -6(prior bookings) -3(rated session) +5(prior mentor earnings) = 4 (insufficient-credits demo)
     { id: 'tx-demo-m2-0', memberId: 'm2', type: 'booking', amount: -6, description: 'Prior bookings (seeded demo balance)', timestamp: hoursFromNow(-24) },
-    // m3: 10 + 0 = 10 ✓ (mentor for the completion flow — one completable-now booking)
-    // m4: 10 + 0 = 10 ✓
+    { id: 'tx-demo-m2-1', memberId: 'm2', type: 'booking', amount: -3, description: 'Booked: Cinematic Micro-Interactions & Framer Motion', timestamp: hoursFromNow(-28), sessionId: 'bk-demo-rated' },
+    { id: 'tx-demo-m2-2', memberId: 'm2', type: 'earning', amount: 5, description: 'Completed Session (Mentor): Prior mentee session', timestamp: hoursFromNow(-30) },
+    // m3: 10 + 0 = 10 (mentor for the completion flow — completes +3 on demo)
+    // m4: 10 -3(started) -3(future) -3(unrated) +9(prior earnings) = 10
+    { id: 'tx-demo-m4-1', memberId: 'm4', type: 'booking', amount: -3, description: 'Booked: Docker, Kubernetes & Cloud Native Deployment', timestamp: hoursFromNow(-3), sessionId: 'bk-demo-started' },
+    { id: 'tx-demo-m4-2', memberId: 'm4', type: 'booking', amount: -3, description: 'Booked: Docker, Kubernetes & Cloud Native Deployment', timestamp: hoursFromNow(-3), sessionId: 'bk-demo-future' },
+    { id: 'tx-demo-m4-3', memberId: 'm4', type: 'booking', amount: -3, description: 'Booked: Advanced React 19 & Concurrent Mode Mastery', timestamp: hoursFromNow(-52), sessionId: 'bk-demo-unrated' },
+    { id: 'tx-demo-m4-0', memberId: 'm4', type: 'earning', amount: 9, description: 'Completed Session (Mentor): Prior mentee sessions', timestamp: hoursFromNow(-60) },
   ];
-
-  // Correct m3 balance to match its ledger: 10 -3 +3 = 10 ✓ already.
 
   return {
     members,

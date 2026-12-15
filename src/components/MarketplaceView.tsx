@@ -147,6 +147,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({ offers, curren
             return (
               <article
                 key={offer.id}
+                data-demo={fullyBooked ? 'offer-full' : `offer-${offer.id}`}
                 className={`glass-card rounded-2xl p-5 flex flex-col ${
                   fullyBooked ? 'opacity-75 saturate-50' : ''
                 }`}

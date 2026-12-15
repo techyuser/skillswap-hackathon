@@ -154,6 +154,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ bookings, currentMem
             return (
               <article
                 key={booking.id}
+                data-demo={`booking-${booking.id}`}
                 className="glass-card rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 relative overflow-hidden"
               >
                 <span
